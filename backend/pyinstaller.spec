@@ -22,6 +22,14 @@ datas += collect_data_files("latex2mathml")
 datas += collect_data_files("mathml2omml")
 
 pymupdf_datas, pymupdf_binaries, pymupdf_hidden = collect_all("pymupdf")
+# collect_all also returns the MuPDF C headers and import libraries under
+# mupdf-devel. They are only needed to compile native extensions, not at
+# runtime, so keep them out of the shipped sidecar.
+pymupdf_datas = [
+    entry
+    for entry in pymupdf_datas
+    if "mupdf-devel" not in entry[0].replace("\\", "/")
+]
 datas += pymupdf_datas
 binaries = pymupdf_binaries
 

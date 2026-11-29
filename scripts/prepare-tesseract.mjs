@@ -4,8 +4,10 @@
  * The official Tesseract for Windows build is an NSIS installer. Winget can
  * download it, but installing it system-wide needs elevation, so this script
  * extracts the already-downloaded installer with standalone 7-Zip tools into
- * the application resources. Only the engine, its shared libraries and the
- * English/Burmese language data are kept.
+ * the application resources. Only the engine, the shared libraries used by the
+ * OCR path and the English/Burmese language data are kept. Tesseract's
+ * Pango/Cairo/GLib PDF stack is dropped because the app never renders PDFs
+ * through Tesseract.
  */
 
 import { spawnSync } from "node:child_process";
@@ -27,6 +29,34 @@ const SEVEN_ZIP_FULL_URL = "https://www.7-zip.org/a/7z2501-x64.exe";
 const MYA_URL =
   "https://github.com/tesseract-ocr/tessdata_fast/raw/main/mya.traineddata";
 const APACHE_LICENSE_URL = "https://www.apache.org/licenses/LICENSE-2.0.txt";
+
+// The Windows Tesseract build ships the Pango/Cairo/GLib stack for its PDF
+// renderer and training tools. DocuRebuild only consumes TSV OCR output, so
+// those libraries are dead weight in the sidecar. Removing them produced
+// byte-identical eng and mya TSV output; libexpat and libiconv stay because
+// libarchive (used to read traineddata) imports them.
+const UNUSED_RUNTIME_DLLS = new Set([
+  "libcairo-2.dll",
+  "libpango-1.0-0.dll",
+  "libpangocairo-1.0-0.dll",
+  "libpangoft2-1.0-0.dll",
+  "libpangowin32-1.0-0.dll",
+  "libglib-2.0-0.dll",
+  "libgio-2.0-0.dll",
+  "libgobject-2.0-0.dll",
+  "libgmodule-2.0-0.dll",
+  "libharfbuzz-0.dll",
+  "libfontconfig-1.dll",
+  "libfreetype-6.dll",
+  "libpixman-1-0.dll",
+  "libfribidi-0.dll",
+  "libthai-0.dll",
+  "libdatrie-1.dll",
+  "libgraphite2-0.dll",
+  "libpcre2-8-0.dll",
+  "libffi-8.dll",
+  "libintl-8.dll",
+]);
 
 function log(message) {
   process.stdout.write(`[tesseract] ${message}\n`);
@@ -61,7 +91,14 @@ function copy(source, target) {
   fs.copyFileSync(source, target);
 }
 
+function removeUnusedRuntimeDlls() {
+  for (const name of UNUSED_RUNTIME_DLLS) {
+    fs.rmSync(path.join(destination, name), { force: true });
+  }
+}
+
 export async function prepareTesseract() {
+  removeUnusedRuntimeDlls();
   const engine = path.join(destination, "tesseract.exe");
   const languages = path.join(destination, "tessdata");
   const license = path.join(destination, "LICENSE-tesseract.txt");
@@ -69,7 +106,10 @@ export async function prepareTesseract() {
     fs.existsSync(engine) &&
     fs.existsSync(path.join(languages, "eng.traineddata")) &&
     fs.existsSync(path.join(languages, "mya.traineddata")) &&
-    fs.existsSync(license)
+    fs.existsSync(license) &&
+    [...UNUSED_RUNTIME_DLLS].every(
+      (name) => !fs.existsSync(path.join(destination, name)),
+    )
   ) {
     log("bundled runtime already present");
     return engine;
@@ -98,7 +138,8 @@ export async function prepareTesseract() {
   fs.mkdirSync(destination, { recursive: true });
   copy(path.join(extracted, "tesseract.exe"), engine);
   for (const entry of fs.readdirSync(extracted)) {
-    if (entry.toLowerCase().endsWith(".dll")) {
+    const name = entry.toLowerCase();
+    if (name.endsWith(".dll") && !UNUSED_RUNTIME_DLLS.has(name)) {
       copy(path.join(extracted, entry), path.join(destination, entry));
     }
   }
