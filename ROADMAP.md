@@ -1,7 +1,7 @@
 # ROADMAP.md — DocuRebuild status and next work
 
 This is the short, current roadmap for the Windows x64 desktop release.
-`docs/roadmap.md` keeps the detailed phase-by-phase implementation history;
+`docs/archive/roadmap-detailed.md` keeps the detailed phase-by-phase history;
 `PROJECT_MEMORY.md` records architecture and handover context.
 
 Last updated: 2026-11-28 (v1.1.4 published as a GitHub release from tag
@@ -158,7 +158,7 @@ autosave/reopen, and plain-text export were exercised. The supplied PDF text
 was usable, the Burmese schedule retained recognizable table structure with
 manual date/number review, and handwriting/mixed-script areas remained
 low-confidence OCR. No reproducible code defect or source-file change was
-found. The brief record is in `PROGRESS.md`.
+found. The brief record is in `docs/archive/PROGRESS-2026-11.md`.
 
 **Large-document performance and cancellation (27 November 2026).** The
 installed-equivalent Electron shell and packaged Python sidecar were profiled on
@@ -233,7 +233,8 @@ tests, a skip link/main landmark, a labelled editor toolbar and dialog
 Escape/restoration checks. The installed executable launched on Windows NT
 10.0.26300.0. NVDA and Narrator were unavailable in this environment, so the
 interactive screen-reader pass is recorded as a blocked, not-certified item; see
-`PROGRESS.md` and `PROJECT_COMPLETION_REPORT.md` section 13.9.
+`docs/archive/PROGRESS-2026-11.md` and
+`docs/archive/PROJECT_COMPLETION_REPORT.md` section 13.9.
 
 **Automated desktop E2E smoke suite (28 November 2026).** `npm run smoke:desktop`
 runs a deterministic, disposable-profile smoke suite against the packaged
@@ -310,12 +311,13 @@ keep Tesseract as the default.** Full method, numbers and limitations:
 
 All eight tasks in `01_MUST_HAVE` and `02_SHOULD_HAVE` of the remaining-work
 prompt pack are complete. Each task has a detailed evidence section in
-`PROJECT_COMPLETION_REPORT.md` §§13-16 and `docs/should-have/PROGRESS.md`.
+`docs/archive/PROJECT_COMPLETION_REPORT.md` §§13-16 and
+`docs/should-have/PROGRESS.md`.
 
 | Series | Tasks | Evidence | Commits |
 | --- | --- | --- | --- |
-| 01 MUST HAVE | Real-scan OCR baseline, accessibility audit, large-document performance/cancellation, desktop E2E smoke suite | `docs/ocr-benchmark.md`, `docs/performance.md`, `npm run smoke:desktop`, report §§13-15 | `8cb208c`, `09b5f99`, `ad7809d` |
-| 02 SHOULD HAVE | Page-wide figure detection, page-wide equation proposals, nested table separation, opaque PDF drawing extraction | `docs/figure-detection.md`, `docs/should-have/PROGRESS.md`, report §16 | `04f0b5f`, `0708826`, `25ffbc7`, `0d2aa0e` |
+| 01 MUST HAVE | Real-scan OCR baseline, accessibility audit, large-document performance/cancellation, desktop E2E smoke suite | `docs/ocr-benchmark.md`, `docs/performance.md`, `npm run smoke:desktop`, archived report §§13-15 | `8cb208c`, `09b5f99`, `ad7809d` |
+| 02 SHOULD HAVE | Page-wide figure detection, page-wide equation proposals, nested table separation, opaque PDF drawing extraction | `docs/figure-detection.md`, `docs/should-have/PROGRESS.md`, archived report §16 | `04f0b5f`, `0708826`, `25ffbc7`, `0d2aa0e` |
 
 Current tree verification: 475 backend tests, 60 web files / 369 tests,
 typecheck, lint and production build clean. These commits are on `main` after

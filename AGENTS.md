@@ -8,9 +8,9 @@ to verify work.
 DocuRebuild is a **local-first, AI-assisted document reconstruction workspace**.
 Users import scanned pages or PDFs, review OCR text, reconstruct tables, figures
 and equations, edit the document, and export Markdown, plain text, Word or PDF.
-The supported 1.0 distribution is a **Windows desktop application** built with
+The supported 1.x distribution is a **Windows desktop application** built with
 Electron and a bundled Python sidecar. Mobile, PWA and device pairing are out of
-scope for 1.0.
+scope for 1.x.
 
 ## Start here
 
@@ -21,10 +21,20 @@ scope for 1.0.
 | `CHANGELOG.md` | Release history and user-visible changes |
 | `docs/architecture.md` | Modules, storage layout, data model and API surface |
 | `docs/ocr-benchmark.md` | OCR accuracy methodology and measured results |
-| `PROJECT_COMPLETION_REPORT.md` | Delivery and QA record; §§16-19 are the current post-v1.1.1 status and the 1.1.2/1.1.3 build records plus 1.1.4 publication and installer QA |
-| `CONTINUE_PROMPT.md` | Single paste-ready handover: completed tasks, remaining work and session rules (replaces `Prompt.md`) |
+| `CONTINUE_PROMPT.md` | Paste-ready handover: completed tasks, remaining work and session rules |
 | `CONTRIBUTING.md` | Human contributor setup and checks |
 | `SECURITY.md` | Vulnerability reporting and credential scope |
+| `docs/archive/` | Historical records (detailed roadmap, QA report, old progress log); not current truth |
+
+Current release: **v1.1.4** (Windows x64, published 28 November 2026). All
+prompt-pack tasks are complete; no task is pending. Remaining items are recorded
+known gaps, not scheduled work — see `ROADMAP.md`. The task-series evidence files
+(`docs/should-have/PROGRESS.md`, `docs/quick-wins/PROGRESS.md`,
+`docs/optional-future/PROGRESS.md`) are historical and read only on demand.
+
+Reading order: this file → `PROJECT_MEMORY.md` (architecture/decisions) →
+`ROADMAP.md` (status/next) → the specific doc for the task. Do not load the whole
+documentation set into a session.
 
 If this file and an older document disagree, the code and `PROJECT_MEMORY.md`
 win; update the stale document in the same change.
@@ -37,7 +47,7 @@ apps/desktop/        Electron main process, preload bridge, installer config
 backend/             FastAPI application, services, Alembic migrations, Pytest
 packages/            Design tokens and shared TypeScript contracts
 scripts/             Desktop payload build and OCR fixture tooling
-docs/                Architecture, benchmark and detailed phase history
+docs/                Architecture, benchmarks; docs/archive/ holds history
 CONTINUE_PROMPT.md   Paste-ready handover for a new chat or agent
 dist/                Build output (git-ignored)
 ```

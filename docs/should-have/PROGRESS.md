@@ -14,8 +14,8 @@ Working rules for every task (from the prompt pack):
 - Implement only the task; avoid unrelated refactors and new dependencies.
 - Never fabricate test/accuracy/accessibility/performance results.
 - Use disposable data; never risk real user projects.
-- Update `PROGRESS.md`/`ROADMAP.md` with evidence and files changed;
-  `PROJECT_MEMORY.md` only for durable decisions.
+- Update the relevant progress record and `ROADMAP.md` with evidence and files
+  changed; `PROJECT_MEMORY.md` only for durable decisions.
 - Commit only that task. Do not publish a release. Stop after the task.
 
 ## Status

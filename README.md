@@ -6,7 +6,7 @@ DocuRebuild turns scans, photographs and PDF documents into accurate, structured
 and editable documents. It keeps original source files immutable, keeps project
 data on your device, and treats every AI result as a reviewable proposal.
 
-> **Project status — v1.1.1 desktop release (28 November 2026).**
+> **Project status — v1.1.4 desktop release (28 November 2026).**
 > DocuRebuild installs as a Windows desktop application and needs no Node.js,
 > Python or development tools. The installer bundles the local API, the web
 > client, Tesseract OCR with English and Burmese language data, and every Python
@@ -34,8 +34,7 @@ data on your device, and treats every AI result as a reviewable proposal.
 > generation, generative figure reconstruction and automatic AI equation
 > transcription across a page are **not implemented**. Nothing in this repository
 > fakes those features. For the current status, completed prompt-pack tasks and
-> remaining work, see [`ROADMAP.md`](ROADMAP.md),
-> [`PROJECT_COMPLETION_REPORT.md` §§16-17](PROJECT_COMPLETION_REPORT.md) and
+> remaining work, see [`ROADMAP.md`](ROADMAP.md) and
 > [`CONTINUE_PROMPT.md`](CONTINUE_PROMPT.md).
 
 ---
@@ -58,7 +57,7 @@ What the installer bundles:
 - the built web client;
 - Tesseract 5.4 with `eng` and `mya` language data.
 
-The download is about 204 MB and installs about 650 MB, because the OCR engine
+The download is about 196 MB and installs about 598 MB, because the OCR engine
 and the Python runtime ship offline. Projects, backups and the vault stay in
 `%LOCALAPPDATA%\DocuRebuild\DocuRebuild`, so reinstalling keeps them.
 
@@ -313,7 +312,7 @@ transcription of one saved equation or table crop, it does not read their text, 
 content or change the document. The AI router never switches to a provider or key
 that the user did not configure, never bypasses a provider limit, and never contacts a
 remote endpoint without consent.
-See [`docs/roadmap.md`](docs/roadmap.md).
+See [`ROADMAP.md`](ROADMAP.md).
 
 ---
 
@@ -370,11 +369,11 @@ scripts/
   prepare-tesseract.mjs Cached Tesseract extraction
 docs/
   architecture.md       Modules, storage layout, data model, API surface
-  roadmap.md            Detailed phase-by-phase implementation history
   ocr-benchmark.md      OCR methodology and measured results
   figure-detection.md   Figure proposal evaluation method and results
+  performance.md        Large-document performance and cancellation evidence
   should-have/PROGRESS.md  Resumable record for the completed SHOULD HAVE tasks
-  AiSessionRedesign.txt AI workspace design notes
+  archive/              Historical roadmap, QA report and progress log
 .github/
   workflows/            CI, CodeQL and dependency-update automation
   ISSUE_TEMPLATE/       Bug and feature request forms
@@ -386,7 +385,6 @@ ROADMAP.md              Current completion status and deferred features
 CHANGELOG.md            Release history
 LICENSE                 AGPL-3.0
 THIRD_PARTY_NOTICES.md  Dependency licences and notices
-PROJECT_COMPLETION_REPORT.md  Delivery and QA record
 CONTRIBUTING.md         Setup, checks and contribution rules
 SECURITY.md             Vulnerability reporting and local-credential scope
 ```
@@ -571,7 +569,9 @@ PDF text, OCR review, editing, autosave/reopen and plain-text export were
 tested. PDF text was usable; a Burmese schedule retained recognizable table
 structure but needed manual correction of dates, numbers and low-confidence
 words; handwriting and mixed-script annotations remained unreliable. The brief
-findings are in [`PROGRESS.md`](PROGRESS.md). This check was qualitative and did
+findings are in
+[`docs/archive/PROGRESS-2026-11.md`](docs/archive/PROGRESS-2026-11.md). This
+check was qualitative and did
 not add synthetic or measured benchmark results.
 
 ### AI providers (bring your own key)
@@ -1161,10 +1161,10 @@ Everything below stays on the local machine and is excluded by `.gitignore`:
 
 ## Known limitations
 
-- **Platform.** 1.1 ships for Windows x64 only. The installer is not code-signed,
+- **Platform.** 1.x ships for Windows x64 only. The installer is not code-signed,
   so Windows SmartScreen may warn on first run. macOS and Linux packaging are not
   available.
-- **Size.** The installer is about 204 MB and installs about 650 MB because
+- **Size.** The installer is about 196 MB and installs about 598 MB because
   Chromium, the Python runtime and Tesseract ship offline. Trimming them is future
   work.
 - **Release QA.** The installed build was exercised manually and over the DevTools
@@ -1314,26 +1314,13 @@ Everything below stays on the local machine and is excluded by `.gitignore`:
 
 ## Roadmap
 
-| Phase | Status |
-| --- | --- |
-| 0. Foundation and architecture | Complete |
-| 1. Local storage and project management | Complete |
-| 2. Main UI and workspace | Complete |
-| 3. Import and image processing | Complete |
-| 4. Local OCR and layout detection | Complete for Windows: OCR, layout hints, reviewable table proposals, a local CER/WER benchmark with synthetic and real-scan fixtures and measured results in `docs/ocr-benchmark.md`, user-selectable page segmentation, and page-wide figure proposals scored in `docs/figure-detection.md`; a larger real-scan corpus remains optional |
-| 5. Element extraction | Complete for Windows: manual region crop, local region text extraction, heuristic/embedded-PDF/vector/raster-page and opaque-PDF figure suggestions, library, verification and insertion, structured table reconstruction from one saved crop (local OCR or AI), and page-wide table, nested-table and equation proposals for review |
-| 6. AI integration and free usage first | Complete for the supported scope: unified BYOK provider platform with local Ollama, custom OpenAI-compatible and 12 cloud adapters, dynamic model discovery, encrypted keys, rotation/cooldown/failover, per-task routing with a fallback, consent/HTTPS boundary, limits/budget, metadata-only usage ledger, and reviewable OCR/vision proposals; account-level billing/quota verification and optional engines are future work |
-| 7. Table, figure and equation reconstruction | Complete for the supported scope: editable tables with merge/split, page-wide table proposals from word boxes and drawn rules, drawn nested grids linked as separate tables, figure numbering/citations, page-wide figure and equation proposals, typed LaTeX with KaTeX preview/numbering/citations, one-crop transcription on request, and faithful export to Markdown, TXT, Word and PDF; automatic AI acceptance is never performed |
-| 8. Document editor and export | **Complete**: rich-text editor plus manual tables, figures, display and inline equations, footnotes and local Markdown, TXT, Word and A4/Letter PDF export with configurable margins, embedded figures and links |
-| 9. History, backup and recovery | **Complete**: local document versions with manual checkpoints, restore and read-only comparison, a filterable and exportable project activity log covering imports, processing, OCR, exports and backups, verified project backup download (plain or password-encrypted), additive restore from upload or a stored vault copy, selective page restore, page-image and region-crop repair and reversible document-version restore into the current project, a local backup vault with opt-in automatic copies on project open and configurable retention, and an optional one-pass scheduled-backup command for external schedulers |
-| 10. Desktop distribution | **Complete for Windows**: Electron shell with a bundled Python sidecar, loopback-only API with a per-launch token, bundled Tesseract, and a per-user NSIS installer. Mobile, PWA and device pairing are out of scope |
-| 11. Final QA and production release | **Complete for Windows 1.1.4**: desktop smoke tests, the versioned v1.1.4 GitHub Release, AGPL-3.0 licensing, third-party notices, performance/security drills, real-scan OCR and accessibility evidence. The published 1.1.4 installer was exercised end to end and downloaded back with a matching checksum. Wider-release gaps are listed in `ROADMAP.md` |
-
-Current status, remaining work and deferred features are summarised in
-[`ROADMAP.md`](ROADMAP.md) and [`CONTINUE_PROMPT.md`](CONTINUE_PROMPT.md).
-Detailed criteria and design decisions are in
-[`docs/roadmap.md`](docs/roadmap.md), [`docs/architecture.md`](docs/architecture.md)
-and [`PROJECT_MEMORY.md`](PROJECT_MEMORY.md).
+DocuRebuild is a Windows x64 Electron desktop application. All 1.x MUST HAVE and
+SHOULD HAVE work is complete and v1.1.4 is published. Current status, remaining
+known gaps and deferred features are in [`ROADMAP.md`](ROADMAP.md); architecture
+and decisions are in [`PROJECT_MEMORY.md`](PROJECT_MEMORY.md) and
+[`docs/architecture.md`](docs/architecture.md). The detailed phase-by-phase
+history is archived in
+[`docs/archive/roadmap-detailed.md`](docs/archive/roadmap-detailed.md).
 
 ---
 

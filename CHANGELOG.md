@@ -210,8 +210,9 @@ modified or replaced. No schema migration; existing projects are unchanged.
   all four `02_SHOULD_HAVE` prompt-pack tasks are recorded as complete with
   evidence, commits and current test totals. Added `CONTINUE_PROMPT.md` with a
   paste-ready handover for the optional and quick-win tasks, and updated
-  `README.md`, `ROADMAP.md`, `docs/roadmap.md`, `PROJECT_MEMORY.md`,
-  `PROJECT_COMPLETION_REPORT.md` §16 and both progress logs. No application
+  `README.md`, `ROADMAP.md`, `docs/archive/roadmap-detailed.md`,
+  `PROJECT_MEMORY.md`, `docs/archive/PROJECT_COMPLETION_REPORT.md` §16 and both
+  progress logs. No application
   behaviour changed. For 1.1.2 the same status files were refreshed with the new
   version and the locally verified installer checksum; the work later shipped in
   the published 1.1.4 build. `CONTINUE_PROMPT.md` remains the single paste-ready

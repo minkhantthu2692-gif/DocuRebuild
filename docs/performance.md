@@ -1,6 +1,7 @@
 # Large-document performance and cancellation - 27 November 2026
 
-This report closes **MUST HAVE 03** from `PROJECT_COMPLETION_REPORT.md`. It
+This report closes **MUST HAVE 03** from
+`docs/archive/PROJECT_COMPLETION_REPORT.md`. It
 measures the installed-equivalent Windows x64 application - the packaged
 Electron shell and the PyInstaller Python sidecar, not the Vite/FastAPI
 development servers - with progressively larger raster PDFs, a 145k-character

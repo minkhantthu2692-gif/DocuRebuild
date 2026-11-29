@@ -67,7 +67,7 @@ never contact a real provider, so CI needs no API key.
 - **Migrations and compatibility.** Change the database with an Alembic migration,
   keep existing rows, and make a migration safe to run on an existing data folder.
 - **Documentation.** Update `README.md`, `docs/architecture.md` and
-  `docs/roadmap.md` when behaviour, settings, storage or the API changes.
+  `ROADMAP.md` when behaviour, settings, storage or the API changes.
 
 ## Pull requests
 

@@ -1,12 +1,12 @@
 # CONTINUE_PROMPT.md — single paste-ready handover
 
-This file is the only handover prompt. The old `Prompt.md` reset runbook has been
+This file is the paste-ready handover. The old `Prompt.md` reset runbook has been
 consolidated here and removed; the original product specification is still in git
 as `e7966d4:Prompt.md`. Copy the block below verbatim into a fresh OpenCode
-session after clearing its data/cache. It is self-contained: do not re-read
-`PROJECT_MEMORY.md`, `ROADMAP.md`, `CHANGELOG.md` or the per-task progress files
-just to recover context. `AGENTS.md` is loaded automatically by OpenCode; follow
-it, and open another document only if a specific approved task needs its detail.
+session. `AGENTS.md` is the single auto-loaded entry point and carries the current
+status and reading order; open `PROJECT_MEMORY.md` (architecture/decisions) or
+`ROADMAP.md` (status/next) only when the task needs their detail. The archive in
+`docs/archive/` holds historical records and is not current truth.
 
 ```text
 Continue DocuRebuild from the state below. This is the authoritative handover as
@@ -15,14 +15,15 @@ of 2026-11-28; do not reconstruct context by re-reading the rest of the docs.
 FRESH SESSION CHECKS
 - Working directory: C:\Users\minkh\OneDrive\Desktop\DocuRebuild
 - Run git status -sb and git log --oneline -10. At handover: branch `main`, HEAD
-  is the 1.1.4 commit (OCR cancellation/stale-run recovery, version bump and
-  docs) on top of `bbf1449`, `origin/main` in sync and the working tree clean.
+  is `5338cf6` (docs record of the 1.1.4 release) on top of the 1.1.4 commit
+  `6d17b57` and `bbf1449`, `origin/main` in sync and the working tree clean.
   v1.1.4 is published as a GitHub release from tag `v1.1.4` at `6d17b57`; the
   release asset was re-downloaded and its checksum matched.
   Treat unfamiliar work as the owner's; do not discard it.
 - Do not create a new project or re-initialise git.
-- AGENTS.md should already be in your context. If it is absent, read it once;
-  otherwise do not re-open the other status documents.
+- AGENTS.md is loaded automatically and is the entry point. Read
+  PROJECT_MEMORY.md and ROADMAP.md on demand per its reading order; do not bulk
+  load the archive or the task-series progress files.
 
 SCOPE (non-negotiable)
 - Windows x64 Electron shell + bundled Python sidecar, local-first.

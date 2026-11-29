@@ -2,8 +2,8 @@
 
 This document describes the DocuRebuild architecture as implemented. Current
 release status, completed prompt-pack tasks and remaining work are tracked in
-`ROADMAP.md`, `PROJECT_COMPLETION_REPORT.md` §16 and `CONTINUE_PROMPT.md`; this
-file describes behaviour, not release planning.
+`ROADMAP.md` and `CONTINUE_PROMPT.md`; this file describes behaviour, not release
+planning.
 
 ## System overview
 

@@ -182,7 +182,8 @@ switch to the desktop app.
 
 All four `01_MUST_HAVE` and all four `02_SHOULD_HAVE` prompt-pack tasks are
 complete; per-task evidence is in `docs/should-have/PROGRESS.md`,
-`PROJECT_COMPLETION_REPORT.md` §§16-17 and `CONTINUE_PROMPT.md`. Deferred or partial
+`docs/archive/PROJECT_COMPLETION_REPORT.md` §§16-17 and `CONTINUE_PROMPT.md`.
+Deferred or partial
 work is listed in `ROADMAP.md`. Notable gaps: a larger real-scan OCR corpus,
 macOS/Linux packaging, code signing, an interactive screen-reader pass (the audit
 itself is done) and account-level AI billing verification. A desktop E2E smoke suite is available (`npm run smoke:desktop`;
@@ -238,7 +239,8 @@ see section 11).
   recognizable Burmese table structure but required date/number and low-
   confidence block corrections; the photographed mixed-script/handwriting page
   was also suitable only as an unverified OCR proposal. No source file or
-  application code change was required. Details are in `PROGRESS.md`.
+  application code change was required. Details are in
+  `docs/archive/PROGRESS-2026-11.md`.
 
 ## 8. AI / BYOK details
 
@@ -430,7 +432,7 @@ passed 12/12 steps in 15 s on 28 November 2026; the installer was built but was
 not installed or published in this task.
 
 Installed-build QA (1.0.0, Windows 11 x64, N100/16 GB) is recorded in
-`PROJECT_COMPLETION_REPORT.md`: install/uninstall/reinstall with data retention,
+`docs/archive/PROJECT_COMPLETION_REPORT.md`: install/uninstall/reinstall with data retention,
 8 existing projects rendered with no console errors, PDF import, OCR (English
 96.4% confidence; Burmese PSM 11 82.3%), DOCX/PDF/Markdown/TXT export, vault
 backup/restore with an MD5 check, token/401 checks, traversal and zip-slip
