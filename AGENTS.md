@@ -29,8 +29,8 @@ scope for 1.x.
 Current release: **v1.1.4** (Windows x64, published 28 November 2026). All
 prompt-pack tasks are complete; no task is pending. Remaining items are recorded
 known gaps, not scheduled work — see `ROADMAP.md`. The task-series evidence files
-(`docs/should-have/PROGRESS.md`, `docs/quick-wins/PROGRESS.md`,
-`docs/optional-future/PROGRESS.md`) are historical and read only on demand.
+(`docs/archive/task-history/should-have.md`, `docs/archive/task-history/quick-wins.md`,
+`docs/archive/task-history/optional-future.md`) are historical and read only on demand.
 
 Reading order: this file → `PROJECT_MEMORY.md` (architecture/decisions) →
 `ROADMAP.md` (status/next) → the specific doc for the task. Do not load the whole

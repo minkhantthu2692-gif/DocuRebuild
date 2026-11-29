@@ -181,7 +181,7 @@ switch to the desktop app.
 | Form controls and dialogs | Complete | Shared native `Checkbox`/`Switch`/`Radio` primitives, one owner per open dialog, in-place image previews |
 
 All four `01_MUST_HAVE` and all four `02_SHOULD_HAVE` prompt-pack tasks are
-complete; per-task evidence is in `docs/should-have/PROGRESS.md`,
+complete; per-task evidence is in `docs/archive/task-history/should-have.md`,
 `docs/archive/PROJECT_COMPLETION_REPORT.md` §§16-17 and `CONTINUE_PROMPT.md`.
 Deferred or partial
 work is listed in `ROADMAP.md`. Notable gaps: a larger real-scan OCR corpus,
@@ -360,7 +360,7 @@ AI credentials are configured in the application, not in environment files.
     `source_asset_id` + `rotation` identity, is bounded to 100 pages per request
     (200 maximum) with `truncated`/`next_page_number` for resuming, and offers no
     batch accept. Persist only user dismissals if demand is proven. Full design
-    and the invariants any persistence must keep: `docs/optional-future/PROGRESS.md`.
+    and the invariants any persistence must keep: `docs/archive/task-history/optional-future.md`.
 17. **Provider quota is report-only until a verified, key-compatible feature is
     approved.** The optional task was evaluated on 2026-11-28 and deliberately
     added no provider calls. Verified official endpoints exist only for OpenAI
@@ -371,7 +371,7 @@ AI credentials are configured in the application, not in environment files.
     or inferring quota from incomplete history is forbidden. Any future feature
     must be user-triggered, use the user's own key, label data as
     **provider-reported**, **local estimate** or **unavailable**, and degrade to
-    "unavailable" on error. Full matrix: `docs/optional-future/PROGRESS.md`.
+    "unavailable" on error. Full matrix: `docs/archive/task-history/optional-future.md`.
 18. **macOS/Linux remain out of scope; feasibility is documented, not built.** A
     study on 2026-11-28 recorded the blockers: only a Windows NSIS target exists,
     `prepare-tesseract.mjs` is Windows-only, `main.cjs` hardcodes `tesseract.exe`
@@ -392,7 +392,7 @@ AI credentials are configured in the application, not in environment files.
     unchanged. A
     slimmer Tesseract build (178.10 MB) is
     deferred until a compatible build can be benchmarked and smoke-tested.
-    Details: `docs/optional-future/PROGRESS.md`.
+    Details: `docs/archive/task-history/optional-future.md`.
 20. **Tesseract stays the sole local OCR engine; PaddleOCR is evaluated and
     rejected.** With the owner's approval, PaddleOCR 3.7.0 / PaddlePaddle 3.3.1
     were installed in a throwaway environment and scored on the same real-scan
@@ -409,7 +409,7 @@ AI credentials are configured in the application, not in environment files.
     Revisit only if a verified Burmese model exists and a repeatable run improves
     all three cases. No adapter, model store, dependency or PyInstaller spec was
     added. Full method, numbers and limitations:
-    `docs/optional-future/PROGRESS.md`.
+    `docs/archive/task-history/optional-future.md`.
 
 ## 11. Verification commands and current results
 

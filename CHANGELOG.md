@@ -168,7 +168,7 @@ modified or replaced. No schema migration; existing projects are unchanged.
 
 ### Documentation
 
-- Extended `docs/optional-future/PROGRESS.md` with three report-only
+- Extended `docs/archive/task-history/optional-future.md` with three report-only
   evaluations. **Provider quota/billing:** a capability matrix of all 14
   providers found verified official endpoints only for OpenAI and Anthropic
   (admin/analytics keys), OpenRouter (management/per-key) and DeepSeek (balance);
@@ -185,7 +185,7 @@ modified or replaced. No schema migration; existing projects are unchanged.
   needed a heavy local install and a measured benchmark; it has since been
   completed (see below). No application behaviour, schema, API, UI or dependency
   changed.
-- Added `docs/optional-future/PROGRESS.md` with the evaluation of persisting
+- Added `docs/archive/task-history/optional-future.md` with the evaluation of persisting
   OCR-derived region proposals for cross-page batch review. It documents the
   current derived-on-demand model and its stale-safety trade-off, a stable
   identity/versioning design (`ocr_run_id` + `source_asset_id` + `rotation`) for
@@ -194,14 +194,14 @@ modified or replaced. No schema migration; existing projects are unchanged.
   stale-after-source-edit and new-OCR-run regeneration invariants. No application
   behaviour, schema or API changed.
 - Completed the PaddleOCR adapter evaluation and recorded it in
-  `docs/optional-future/PROGRESS.md`. PaddleOCR 3.7.0 was measured on the
+  `docs/archive/task-history/optional-future.md`. PaddleOCR 3.7.0 was measured on the
   real-scan corpus with the repository's own scorer: it has no Burmese model,
   its best configuration improved the statistical table (8.33% vs 22.43% CER)
   but regressed prose and the mixed page, took 13–16x longer than Tesseract and
   would add roughly 842 MB of runtime packages. The decision is not to implement
   the adapter; Tesseract remains the sole default engine. No application code,
   dependency or packaged build changed.
-- Added `docs/quick-wins/PROGRESS.md` with the regression audit of seven earlier
+- Added `docs/archive/task-history/quick-wins.md` with the regression audit of seven earlier
   requests (source rendering, dialog stability, form controls, factory reset,
   bulk deletion, OCR reconstruction and typography). All seven are recorded as
   VERIFIED WORKING with code/test evidence, packaged-build evidence and

@@ -125,7 +125,7 @@ WORKING RULES
 - Use disposable test data; never touch real user projects or originals.
 - Never fabricate test, accuracy, accessibility, performance, download, build or
   release results.
-- Update docs/optional-future/PROGRESS.md (or the relevant series progress file),
+- Update docs/archive/task-history/optional-future.md (or the relevant series progress file),
   ROADMAP.md, CHANGELOG.md and this file with exact commands, results,
   limitations and changed files.
 - Commit only the approved task. Do not push unless the owner explicitly asks;

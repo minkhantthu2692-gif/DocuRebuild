@@ -149,7 +149,7 @@ the controlled corpus. The evaluation exposed and fixed a duplicate-proposal
 defect: a short caption under a wide image produced two boxes; the caption band
 now merges with the artwork when the two share most of the smaller box on both
 axes. Method, results and limitations are in `docs/figure-detection.md`; the
-resumable record is `docs/should-have/PROGRESS.md`.
+resumable record is `docs/archive/task-history/should-have.md`.
 
 **Practical-file validation (27 November 2026).** A lightweight normal-workflow
 check imported 8 PDF pages and 5 supplied JPG scans. Source rendering,
@@ -252,7 +252,7 @@ seven are VERIFIED WORKING, so no defect was fixed and no application/test/local
 code changed, per the prompt. Evidence: 450 backend tests, 59 web files /
 364 web tests, focused re-runs of 120 backend and 69 web tests, the packaged
 1.1.1 smoke report, and a disposable DOCX/PDF justification probe. Full audit
-matrix and limitations: `docs/quick-wins/PROGRESS.md`.
+matrix and limitations: `docs/archive/task-history/quick-wins.md`.
 
 **Persisted region proposals evaluation (28 November 2026).** The optional task
 to persist OCR-derived region proposals for cross-page batch review was
@@ -266,7 +266,7 @@ proposal table would duplicate state already captured by accepted `elements` and
 reintroduce a second source of truth for a navigation-only benefit. The owner
 approved the read-only cross-page aggregation, which is implemented below. Two
 regression tests now lock the stale/regeneration invariants. Full design and
-decision: `docs/optional-future/PROGRESS.md`.
+decision: `docs/archive/task-history/optional-future.md`.
 
 **Read-only cross-page region review (28 November 2026).** A new **Review
 regions across pages** action lists each page's derived figure, table and
@@ -291,7 +291,7 @@ and bundled Tesseract. A full `npm run desktop:dist` rebuild and the 12/12
 footprint because the dropped locale files compress well in the NSIS payload.
 This trimmed build now ships in the locally verified 1.1.2 and 1.1.3 installers
 and the locally verified 1.1.4 build; the published v1.1.1 asset is unchanged. Full evidence:
-`docs/optional-future/PROGRESS.md`.
+`docs/archive/task-history/optional-future.md`.
 
 **PaddleOCR adapter evaluation (28 November 2026).** With the owner's approval,
 PaddleOCR 3.7.0 / PaddlePaddle 3.3.1 were installed in a throwaway environment
@@ -305,19 +305,19 @@ peak memory 593-618 MiB, and the runtime packages are about 842 MB against the
 current 108.61 MB sidecar. The default oneDNN path also crashed on this Windows
 CPU and needed `enable_mkldnn=False`. **Decision: do not implement the adapter;
 keep Tesseract as the default.** Full method, numbers and limitations:
-`docs/optional-future/PROGRESS.md`.
+`docs/archive/task-history/optional-future.md`.
 
 ## Completed prompt-pack tasks (MUST HAVE and SHOULD HAVE)
 
 All eight tasks in `01_MUST_HAVE` and `02_SHOULD_HAVE` of the remaining-work
 prompt pack are complete. Each task has a detailed evidence section in
 `docs/archive/PROJECT_COMPLETION_REPORT.md` §§13-16 and
-`docs/should-have/PROGRESS.md`.
+`docs/archive/task-history/should-have.md`.
 
 | Series | Tasks | Evidence | Commits |
 | --- | --- | --- | --- |
 | 01 MUST HAVE | Real-scan OCR baseline, accessibility audit, large-document performance/cancellation, desktop E2E smoke suite | `docs/ocr-benchmark.md`, `docs/performance.md`, `npm run smoke:desktop`, archived report §§13-15 | `8cb208c`, `09b5f99`, `ad7809d` |
-| 02 SHOULD HAVE | Page-wide figure detection, page-wide equation proposals, nested table separation, opaque PDF drawing extraction | `docs/figure-detection.md`, `docs/should-have/PROGRESS.md`, archived report §16 | `04f0b5f`, `0708826`, `25ffbc7`, `0d2aa0e` |
+| 02 SHOULD HAVE | Page-wide figure detection, page-wide equation proposals, nested table separation, opaque PDF drawing extraction | `docs/figure-detection.md`, `docs/archive/task-history/should-have.md`, archived report §16 | `04f0b5f`, `0708826`, `25ffbc7`, `0d2aa0e` |
 
 Current tree verification: 475 backend tests, 60 web files / 369 tests,
 typecheck, lint and production build clean. These commits are on `main` after
@@ -387,17 +387,17 @@ The quick-win audit is complete and all five optional tasks are evaluated or
 applied. No prompt-pack task is pending. If a new task is approved, run one per
 session and follow the paste-ready instructions in
 [`CONTINUE_PROMPT.md`](CONTINUE_PROMPT.md); record
-evidence in `docs/should-have/PROGRESS.md`, `docs/quick-wins/PROGRESS.md`,
-`docs/optional-future/PROGRESS.md` or a new series-specific progress file.
+evidence in `docs/archive/task-history/should-have.md`, `docs/archive/task-history/quick-wins.md`,
+`docs/archive/task-history/optional-future.md` or a new series-specific progress file.
 
 | Order | Task | Next action |
 | --- | --- | --- |
-| 1 | `04_QUICK_WINS_AND_REGRESSION_CHECKS/01_Audit_Previously_Requested_Fixes.md` | done — all seven VERIFIED WORKING; no confirmed defect, no code change; `docs/quick-wins/PROGRESS.md` |
-| 2 | `03_OPTIONAL_FUTURE/01_Persisted_Region_Proposals_Batch_Review.md` | done — evaluation kept proposals derived and non-persisted; the approved read-only cross-page aggregation is implemented (bounded, resumable, no batch accept) with 4 backend + 4 web tests; `docs/optional-future/PROGRESS.md` |
-| 3 | `03_OPTIONAL_FUTURE/02_PaddleOCR_Adapter_Evaluation.md` | done — evaluated on the real-scan corpus; no Burmese model, mixed accuracy, ~8x sidecar footprint and 13–16x slower pages; decision not to implement; `docs/optional-future/PROGRESS.md` |
-| 4 | `03_OPTIONAL_FUTURE/03_Provider_Quota_Introspection.md` | evaluated — capability matrix delivered; report-only, no provider calls; only OpenAI/Anthropic (admin keys), OpenRouter and DeepSeek have verified official endpoints; `docs/optional-future/PROGRESS.md` |
-| 5 | `03_OPTIONAL_FUTURE/04_Windows_Installer_Footprint_Optimisation.md` | done — `electronLanguages: ["en-US"]` applied; verified `desktop:dist` + 12/12 smoke; installer 204.19 -> 195.92 MB, installed 646.64 -> 598.39 MB; carried into 1.1.2; `docs/optional-future/PROGRESS.md` |
-| 6 | `03_OPTIONAL_FUTURE/05_macOS_Linux_Feasibility.md` | evaluated — platform matrix, blockers and effort estimate; report only, no implementation; `docs/optional-future/PROGRESS.md` |
+| 1 | `04_QUICK_WINS_AND_REGRESSION_CHECKS/01_Audit_Previously_Requested_Fixes.md` | done — all seven VERIFIED WORKING; no confirmed defect, no code change; `docs/archive/task-history/quick-wins.md` |
+| 2 | `03_OPTIONAL_FUTURE/01_Persisted_Region_Proposals_Batch_Review.md` | done — evaluation kept proposals derived and non-persisted; the approved read-only cross-page aggregation is implemented (bounded, resumable, no batch accept) with 4 backend + 4 web tests; `docs/archive/task-history/optional-future.md` |
+| 3 | `03_OPTIONAL_FUTURE/02_PaddleOCR_Adapter_Evaluation.md` | done — evaluated on the real-scan corpus; no Burmese model, mixed accuracy, ~8x sidecar footprint and 13–16x slower pages; decision not to implement; `docs/archive/task-history/optional-future.md` |
+| 4 | `03_OPTIONAL_FUTURE/03_Provider_Quota_Introspection.md` | evaluated — capability matrix delivered; report-only, no provider calls; only OpenAI/Anthropic (admin keys), OpenRouter and DeepSeek have verified official endpoints; `docs/archive/task-history/optional-future.md` |
+| 5 | `03_OPTIONAL_FUTURE/04_Windows_Installer_Footprint_Optimisation.md` | done — `electronLanguages: ["en-US"]` applied; verified `desktop:dist` + 12/12 smoke; installer 204.19 -> 195.92 MB, installed 646.64 -> 598.39 MB; carried into 1.1.2; `docs/archive/task-history/optional-future.md` |
+| 6 | `03_OPTIONAL_FUTURE/05_macOS_Linux_Feasibility.md` | evaluated — platform matrix, blockers and effort estimate; report only, no implementation; `docs/archive/task-history/optional-future.md` |
 
 ## Explicitly out of scope for 1.x
 

@@ -11,10 +11,9 @@ in `ROADMAP.md`, architecture and decisions in `PROJECT_MEMORY.md` and
 | `PROJECT_COMPLETION_REPORT.md` | v1.0/v1.1 delivery and QA record (sections 1-19) | `ROADMAP.md`, `PROJECT_MEMORY.md`, `CHANGELOG.md` |
 | `PROGRESS-2026-11.md` | Chronological progress log for late November 2026 (was root `PROGRESS.md`) | `ROADMAP.md`, `CHANGELOG.md` |
 | `AiSessionRedesign.txt` | Original BYOK redesign task prompt (implemented) | `PROJECT_MEMORY.md` §8 |
-
-The task-series evidence records (`docs/should-have/PROGRESS.md`,
-`docs/quick-wins/PROGRESS.md`, `docs/optional-future/PROGRESS.md`) stay where
-they are because `ROADMAP.md` cites them as per-task evidence.
+| `task-history/should-have.md` | Per-task evidence for the SHOULD HAVE series | `ROADMAP.md` |
+| `task-history/quick-wins.md` | Regression audit of seven earlier requests | `ROADMAP.md` |
+| `task-history/optional-future.md` | Optional-task evaluations (region proposals, quota, PaddleOCR, footprint, platforms) | `ROADMAP.md` |
 
 Archive policy: move files here instead of deleting them. Nothing here is needed
 to build, run or contribute; restore a file only if a task needs its historical

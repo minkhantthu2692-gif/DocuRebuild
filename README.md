@@ -372,8 +372,7 @@ docs/
   ocr-benchmark.md      OCR methodology and measured results
   figure-detection.md   Figure proposal evaluation method and results
   performance.md        Large-document performance and cancellation evidence
-  should-have/PROGRESS.md  Resumable record for the completed SHOULD HAVE tasks
-  archive/              Historical roadmap, QA report and progress log
+  archive/              Historical roadmap, QA report, task records and logs
 .github/
   workflows/            CI, CodeQL and dependency-update automation
   ISSUE_TEMPLATE/       Bug and feature request forms
