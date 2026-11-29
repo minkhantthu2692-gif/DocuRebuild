@@ -4,6 +4,8 @@ import {
   ArrowLeft,
   CircleAlert,
   CopyPlus,
+  Maximize2,
+  Minimize2,
   MoreHorizontal,
   PanelLeftClose,
   PanelLeftOpen,
@@ -40,7 +42,9 @@ import { Separator } from "@/components/ui/separator";
 import { CenteredSpinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useApiErrorMessage } from "@/hooks/use-api-error";
+import { useAppSettings } from "@/hooks/use-app";
 import { useOpenProject, useProject } from "@/hooks/use-projects";
+import { useFullView } from "@/providers/full-view-context";
 import {
   MAX_SPLIT,
   MIN_SPLIT,
@@ -62,6 +66,19 @@ export function WorkspacePage() {
   const project = projectQuery.data;
   const { mutate: openProject } = useOpenProject(projectId);
   const openedProjectId = useRef<string | null>(null);
+  const { data: settings } = useAppSettings();
+  const { isFullView, toggleFullView, enterFullView } = useFullView();
+  const autoFullViewProject = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!settings?.appearance.full_view_on_open) {
+      autoFullViewProject.current = null;
+      return;
+    }
+    if (!project || !projectId || autoFullViewProject.current === projectId) return;
+    autoFullViewProject.current = projectId;
+    enterFullView();
+  }, [project, projectId, settings?.appearance.full_view_on_open, enterFullView]);
 
   const [layout, setLayout] = useState<WorkspaceLayout>(() => readWorkspaceLayout());
   const layoutRef = useRef(layout);
@@ -175,6 +192,27 @@ export function WorkspacePage() {
         </Badge>
 
         <div className="ml-auto flex items-center gap-0.5">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant={isFullView ? "secondary" : "ghost"}
+                size="icon-xs"
+                aria-pressed={isFullView}
+                aria-label={
+                  isFullView ? tCommon("fullView.exit") : tCommon("fullView.enter")
+                }
+                onClick={toggleFullView}
+              >
+                {isFullView ? <Minimize2 /> : <Maximize2 />}
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              {isFullView ? tCommon("fullView.exit") : tCommon("fullView.enter")}
+            </TooltipContent>
+          </Tooltip>
+
+          <Separator orientation="vertical" className="mx-1 h-5" />
+
           <div className="hidden items-center gap-0.5 lg:flex">
             <Tooltip>
               <TooltipTrigger asChild>

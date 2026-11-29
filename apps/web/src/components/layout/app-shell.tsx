@@ -2,10 +2,12 @@ import { useTranslation } from "react-i18next";
 
 import { AppHeader } from "@/components/layout/app-header";
 import { StatusBar } from "@/components/layout/status-bar";
+import { useFullView } from "@/providers/full-view-context";
 import { Outlet } from "react-router-dom";
 
 export function AppShell() {
   const { t } = useTranslation("common");
+  const { isFullView } = useFullView();
   return (
     <div className="app-ambient flex h-dvh flex-col overflow-hidden">
       <a
@@ -18,7 +20,7 @@ export function AppShell() {
       <main id="main-content" tabIndex={-1} className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <Outlet />
       </main>
-      <StatusBar />
+      {isFullView ? null : <StatusBar />}
     </div>
   );
 }

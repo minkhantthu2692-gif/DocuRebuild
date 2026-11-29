@@ -9,6 +9,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { DashboardPage } from "@/pages/dashboard-page";
 import { NotFoundPage } from "@/pages/not-found-page";
 import { AppearanceSync } from "@/providers/appearance-sync";
+import { FullViewProvider } from "@/providers/full-view";
 import { DEFAULT_APPEARANCE, resolveTheme } from "@/lib/appearance";
 import { useAppSettings } from "@/hooks/use-app";
 
@@ -54,32 +55,34 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ErrorBoundary>
-        <TooltipProvider delayDuration={250} skipDelayDuration={200}>
-          <AppearanceSync />
-          <Routes>
-            <Route element={<AppShell />}>
-              <Route index element={<DashboardPage />} />
-              <Route
-                path="projects/:projectId"
-                element={
-                  <Suspense fallback={<PagePlaceholder />}>
-                    <WorkspacePage />
-                  </Suspense>
-                }
-              />
-              <Route
-                path="settings"
-                element={
-                  <Suspense fallback={<PagePlaceholder />}>
-                    <SettingsPage />
-                  </Suspense>
-                }
-              />
-              <Route path="*" element={<NotFoundPage />} />
-            </Route>
-          </Routes>
-          <ThemedToaster />
-        </TooltipProvider>
+        <FullViewProvider>
+          <TooltipProvider delayDuration={250} skipDelayDuration={200}>
+            <AppearanceSync />
+            <Routes>
+              <Route element={<AppShell />}>
+                <Route index element={<DashboardPage />} />
+                <Route
+                  path="projects/:projectId"
+                  element={
+                    <Suspense fallback={<PagePlaceholder />}>
+                      <WorkspacePage />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="settings"
+                  element={
+                    <Suspense fallback={<PagePlaceholder />}>
+                      <SettingsPage />
+                    </Suspense>
+                  }
+                />
+                <Route path="*" element={<NotFoundPage />} />
+              </Route>
+            </Routes>
+            <ThemedToaster />
+          </TooltipProvider>
+        </FullViewProvider>
       </ErrorBoundary>
     </QueryClientProvider>
   );

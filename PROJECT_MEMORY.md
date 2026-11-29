@@ -4,12 +4,12 @@ This is the durable context file for DocuRebuild. A new AI agent (or a new human
 developer) should be able to read this document and `AGENTS.md`, clone the
 repository, run the checks and continue work without any previous conversation.
 
-Last updated: 2026-11-28 (v1.1.4 published as a GitHub release from tag `v1.1.4`
-at commit `6d17b57`, with OCR cancellation, stale-run recovery and the
-equation-extraction LaTeX normalisation. v1.1.1 remains available with the
-desktop E2E smoke suite verified. Optional tasks evaluated: region
-proposals kept
-derived with a read-only cross-page review (§10 item 16), provider quota
+Last updated: 2026-11-29 (unreleased workspace Full View and smaller desktop
+payload on top of the published v1.1.4 release from tag `v1.1.4` at commit
+`6d17b57`. v1.1.4 carries OCR cancellation, stale-run recovery and the
+equation-extraction LaTeX normalisation; v1.1.1 remains available with the
+desktop E2E smoke suite verified. Optional tasks evaluated: region proposals
+kept derived with a read-only cross-page review (§10 item 16), provider quota
 report-only (§10 item 17), platform posture (§10 item 18); installer footprint
 trimmed and verified (§10 item 19); PaddleOCR evaluated with a benchmark-backed
 decision not to implement (§10 item 20)).
@@ -89,11 +89,14 @@ Electron main process (apps/desktop/src/main.cjs)
   └─ loads http://127.0.0.1:<port>/ in a sandboxed BrowserWindow
 
 Renderer (apps/web)
-  └─ preload exposes { apiToken, platform: "desktop", version }
+  └─ preload exposes { apiToken, platform: "desktop", version, setFullView,
+     onFullViewChange }
      All API calls add Authorization: Bearer <token> from window.docurebuild.
      The shell's webRequest hook adds the same header to same-origin /api/*
      subresources (<img>, editor HTML) that cannot set one, so thumbnails,
      source pages and figures load without the token ever entering a URL.
+     The two Full View methods are the only extra IPC surface: a validated
+     boolean setter and a state-change subscription; no generic IPC bridge.
 
 FastAPI sidecar (backend/desktop_server.py -> backend/app/main.py)
   ├─ binds 127.0.0.1 only; rejects non-loopback --host
@@ -114,6 +117,9 @@ Security properties enforced by the shell:
   `http(s)`/`mailto` links open in the system browser.
 - The preload bridge is installed only when the page origin is the application
   origin, so a foreign page cannot read the launch token.
+- The Full View IPC handler accepts only a boolean from the main window's
+  `webContents`; native `enter-full-screen`/`leave-full-screen` events are the
+  source of truth for state reports.
 - Window close stops the sidecar process tree (Tesseract children included).
 - A post-startup backend crash or renderer crash shows an error dialog instead of
   leaving a dead window.
@@ -179,6 +185,7 @@ switch to the desktop app.
 | Desktop distribution | Complete for Windows | Electron + sidecar, token (including API subresource injection), CSP, bundled Tesseract, NSIS installer, data-preserving uninstall, typed-confirmation factory reset |
 | i18n | Complete | English + Burmese, live switching, key parity tests, Unicode-safe |
 | Form controls and dialogs | Complete | Shared native `Checkbox`/`Switch`/`Radio` primitives, one owner per open dialog, in-place image previews |
+| Full View workspace | Complete in the unreleased tree | Workspace button and `F11` switch native Electron full screen, hiding the taskbar and app status bar; an appearance setting pre-configures workspace opens; app header offers Exit away from the workspace |
 
 All four `01_MUST_HAVE` and all four `02_SHOULD_HAVE` prompt-pack tasks are
 complete; per-task evidence is in `docs/archive/task-history/should-have.md`,
@@ -414,8 +421,8 @@ AI credentials are configured in the application, not in environment files.
 ## 11. Verification commands and current results
 
 ```powershell
-backend/.venv/Scripts/python -m pytest backend/tests -q   # 475 passed
-npm run test:web                                          # 369 tests / 60 files
+backend/.venv/Scripts/python -m pytest backend/tests -q   # 476 passed
+npm run test:web                                          # 372 tests / 61 files
 npm run typecheck                                         # clean
 npm run lint                                              # clean
 npm run build                                             # production build
@@ -429,7 +436,10 @@ edit/save/reopen → export → backup/restore → clean shutdown, and exits non
 on failure with a JSON report (`docs/smoke/desktop-smoke.json`, ignored). It
 requires Node 22+ (global `WebSocket`). The 1.1.4 packaged `win-unpacked` build
 passed 12/12 steps in 15 s on 28 November 2026; the installer was built but was
-not installed or published in this task.
+not installed or published in this task. A fresh Full View build from the
+unreleased tree also passed 12/12 in 15 s on 29 November 2026
+(`dist/desktop-installer-fullview/win-unpacked`); that smoke does not exercise
+Full View itself.
 
 Installed-build QA (1.0.0, Windows 11 x64, N100/16 GB) is recorded in
 `docs/archive/PROJECT_COMPLETION_REPORT.md`: install/uninstall/reinstall with data retention,
@@ -443,8 +453,9 @@ secret scan.
 
 - Windows x64 only; no macOS/Linux package, no code-signing certificate.
 - Installer ~196 MB, installed footprint ~598 MB in the 1.1.4 build; the
-  published 1.1.1 asset is ~204 MB / ~650 MB. Tesseract
-  (178.10 MB) dominates the remaining size; a slimmer build is deferred.
+  unreleased payload trim measured 191.91 MB / 582.79 MB and the published 1.1.1
+  asset is ~204 MB / ~650 MB. Tesseract (178.10 MB) dominates the remaining
+  size; a slimmer build is deferred.
 - OCR accuracy is measured on synthetic pages and a three-page real-scan corpus;
   the latter has one transcriber, no scored Burmese-only case and is not a
   population estimate.
@@ -489,8 +500,14 @@ secret scan.
 - `main` contains the four `02_SHOULD_HAVE` commits, the quick-win audit, the
   optional evaluations, the read-only cross-page region review, the verified
   locale trimming, the equation-extraction LaTeX normalisation and OCR
-  cancellation/stale-run recovery on top of v1.1.1. Current suite: 475 backend /
-  369 web tests; typecheck, lint and production build clean.
+  cancellation/stale-run recovery on top of v1.1.1. The unreleased tree adds
+  workspace Full View and a smaller desktop payload. Current suite: 476 backend /
+  372 web tests; typecheck, lint and production build clean. A fresh local
+  installer from this tree is
+  `dist/desktop-installer-fullview/DocuRebuild-1.1.4-setup.exe` (201,237,512
+  bytes / 191.92 MiB, SHA-256
+  `02F2A62DDD2685270EBD58FD97C210D2E5C05D86FC2A976A99ECCBD7B0810596`), with a
+  12/12 packaged smoke pass in 15 s; it is not published.
 - The published 1.1.4 installer is
   <https://github.com/minkhantthu2692-gif/DocuRebuild/releases/download/v1.1.4/DocuRebuild-1.1.4-setup.exe>,
   205,449,910 bytes (195.93 MB), SHA-256

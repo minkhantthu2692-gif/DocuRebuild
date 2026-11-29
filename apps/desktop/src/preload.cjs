@@ -17,5 +17,13 @@ if (config.apiToken && config.origin && window.location.origin === config.origin
     apiToken: config.apiToken,
     platform: config.platform,
     version: config.version,
+    setFullView: (enabled) =>
+      ipcRenderer.invoke("docurebuild:set-full-view", enabled === true),
+    onFullViewChange: (callback) => {
+      if (typeof callback !== "function") return () => {};
+      const listener = (_event, enabled) => callback(enabled === true);
+      ipcRenderer.on("docurebuild:full-view-changed", listener);
+      return () => ipcRenderer.removeListener("docurebuild:full-view-changed", listener);
+    },
   });
 }

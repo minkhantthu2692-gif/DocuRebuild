@@ -34,6 +34,7 @@ export interface AppearanceSettings {
   density: Density;
   font_size: FontSizePreset;
   motion: MotionPreference;
+  full_view_on_open: boolean;
 }
 
 export interface EditorSettings {

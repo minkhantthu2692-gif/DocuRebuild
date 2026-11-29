@@ -356,6 +356,25 @@ export function SettingsPage() {
                   ]}
                 />
               </SettingRow>
+
+              <Separator />
+
+              <SettingRow
+                title={t("appearance.fullView")}
+                description={t("appearance.fullViewDescription")}
+              >
+                <label className="flex items-center justify-end">
+                  <Switch
+                    checked={appearance?.full_view_on_open ?? false}
+                    aria-label={t("appearance.fullViewLabel")}
+                    onChange={(event) =>
+                      change({
+                        appearance: { full_view_on_open: event.target.checked },
+                      })
+                    }
+                  />
+                </label>
+              </SettingRow>
             </SettingsSection>
 
             <SettingsSection id="language" icon={Languages} title={t("sections.language")}>

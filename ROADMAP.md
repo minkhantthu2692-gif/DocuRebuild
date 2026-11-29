@@ -4,17 +4,17 @@ This is the short, current roadmap for the Windows x64 desktop release.
 `docs/archive/roadmap-detailed.md` keeps the detailed phase-by-phase history;
 `PROJECT_MEMORY.md` records architecture and handover context.
 
-Last updated: 2026-11-28 (v1.1.4 published as a GitHub release from tag
+Last updated: 2026-11-29 (v1.1.4 published as a GitHub release from tag
 `v1.1.4` at commit `6d17b57`, carrying the OCR cancellation/stale-run fix;
-v1.1.1 remains available. All
-`01_MUST_HAVE` and `02_SHOULD_HAVE` prompt-pack tasks are complete; the quick-win
-regression audit found no defect; optional tasks 01, 03 and 05 are evaluated,
-task 01's approved read-only cross-page review is implemented, task 04 is
-applied and verified, task 02 (PaddleOCR) is evaluated with a decision not to
-implement, installer locale trimming cut the build from 204.19 to 195.92 MB,
-1.1.3 added the equation-extraction LaTeX normalisation, and 1.1.4 builds the
-recorded OCR cancellation/stale-run fix. Status docs and the paste-ready handover
-are refreshed in `CONTINUE_PROMPT.md`).
+v1.1.1 remains available. The unreleased tree adds workspace Full View and a
+smaller desktop payload. All `01_MUST_HAVE` and `02_SHOULD_HAVE` prompt-pack
+tasks are complete; the quick-win regression audit found no defect; optional
+tasks 01, 03 and 05 are evaluated, task 01's approved read-only cross-page
+review is implemented, task 04 is applied and verified, task 02 (PaddleOCR) is
+evaluated with a decision not to implement, installer locale trimming cut the
+build from 204.19 to 195.92 MB, 1.1.3 added the equation-extraction LaTeX
+normalisation, and 1.1.4 builds the recorded OCR cancellation/stale-run fix.
+Status docs and the paste-ready handover are refreshed in `CONTINUE_PROMPT.md`).
 
 ## Release status
 
@@ -35,6 +35,32 @@ cancellation and stale-run recovery on top of 1.1.3. The installed build passed
 12/12 desktop smoke steps in 13 s, and install → smoke → uninstall (project data
 retained) → reinstall was verified on Windows 11 x64. The 1.1.3 installer remains
 in `dist/` unchanged and the 1.1.1 asset is untouched.
+
+## Unreleased after 1.1.4
+
+**Workspace Full View.** A new workspace button and `F11` switch the Electron
+window to native full screen, hiding the Windows taskbar and the app status bar.
+The app header stays visible and offers **Exit Full View** away from the
+workspace. A new **Open projects in Full View** appearance setting pre-configures
+workspace opens; the button and `F11` still toggle it at any time. The renderer
+uses a narrow, sender-validated IPC method to request the native state and a
+state-change subscription to follow OS/Escape exits; no generic IPC bridge was
+added. In a plain browser the same controls fall back to the standard Fullscreen
+API. Current tree: 476 backend / 61 web files / 372 web tests, typecheck, lint
+and production build clean. A fresh local installer from this tree is
+`dist/desktop-installer-fullview/DocuRebuild-1.1.4-setup.exe` (201,237,512 bytes
+/ 191.92 MiB, SHA-256
+`02F2A62DDD2685270EBD58FD97C210D2E5C05D86FC2A976A99ECCBD7B0810596`); its
+packaged `win-unpacked` build passed 12/12 smoke steps in 15 s. The smoke suite
+does not exercise Full View itself. It is not published.
+
+**Smaller desktop payload.** The PyInstaller sidecar omits unused MuPDF
+development headers and import libraries, and the Tesseract payload drops 20
+unused Pango/Cairo/GLib/fontconfig DLLs while keeping `libexpat` and `libiconv`
+for `libarchive`. A clean packaged build fell from 195.93 MB to 191.91 MB and the
+installed footprint from 598.41 MB to 582.79 MB. The 12/12 desktop smoke suite
+and the real-scan OCR benchmark were unchanged; the smaller installer was built
+locally and not published.
 
 **1.1.3 was built and smoke-tested but not published on its own; its changes
 ship in 1.1.4.** Its installer is
@@ -319,11 +345,12 @@ prompt pack are complete. Each task has a detailed evidence section in
 | 01 MUST HAVE | Real-scan OCR baseline, accessibility audit, large-document performance/cancellation, desktop E2E smoke suite | `docs/ocr-benchmark.md`, `docs/performance.md`, `npm run smoke:desktop`, archived report §§13-15 | `8cb208c`, `09b5f99`, `ad7809d` |
 | 02 SHOULD HAVE | Page-wide figure detection, page-wide equation proposals, nested table separation, opaque PDF drawing extraction | `docs/figure-detection.md`, `docs/archive/task-history/should-have.md`, archived report §16 | `04f0b5f`, `0708826`, `25ffbc7`, `0d2aa0e` |
 
-Current tree verification: 475 backend tests, 60 web files / 369 tests,
+Current tree verification: 476 backend tests, 61 web files / 372 tests,
 typecheck, lint and production build clean. These commits are on `main` after
 the v1.1.1 release tag. The locally verified 1.1.2 and 1.1.3 installers carry
 the post-v1.1.1 work (1.1.3 adds the equation-extraction normalisation); the
-locally verified 1.1.4 build adds OCR cancellation and stale-run recovery. None
+locally verified 1.1.4 build adds OCR cancellation and stale-run recovery. The
+pending tree adds Full View and the smaller payload; none of the newer changes
 is published as a GitHub release.
 
 ## Known gaps for a wider (non-Windows) production release

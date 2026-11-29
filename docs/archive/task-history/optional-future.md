@@ -721,3 +721,45 @@ The approved next step, a read-only cross-page aggregation, is now implemented.
   peak RSS ~593-618 MiB, and ~842 MB of packages plus models. Decision: do not
   implement; Tesseract stays the default. No application code or dependency
   changed.
+- 2026-11-29 (post-1.1.4 follow-up, not a `03_OPTIONAL_FUTURE` prompt): smaller
+  Windows payload committed as `e6dca6f`. `backend/pyinstaller.spec` omits unused
+  MuPDF development headers/import libraries and `scripts/prepare-tesseract.mjs`
+  drops 20 unused Pango/Cairo/GLib/fontconfig DLLs while keeping
+  `libexpat`/`libiconv` for `libarchive`. Clean `npm run desktop:dist` produced
+  `dist/desktop-installer-trim/DocuRebuild-1.1.4-setup.exe` (201,236,380 bytes /
+  191.91 MB, SHA-256 3E48ABD0...EDE6074), `npm run smoke:desktop` passed 12/12 in
+  13 s, installed footprint fell 598.41 -> 582.79 MB, and the real-scan benchmark
+  stayed 22.64% CER / 73.66% WER. Committed and pushed, not published.
+- 2026-11-29 (post-1.1.4 follow-up): workspace Full View. Added a workspace
+  button and global `F11` toggle, native Electron full
+  screen through `setFullView` and `onFullViewChange`, native event sync for
+  Escape/OS exits, a browser Fullscreen API fallback, a hidden app status bar in
+  Full View, a header Exit action away from the workspace, and an **Open projects
+  in Full View** appearance setting with en/my keys. Shared type
+  `AppearanceSettings.full_view_on_open`, backend settings patch support,
+  `FullViewProvider`, focused component/IPC tests and settings/accessibility test
+  updates were included. Changed files: `packages/shared-types/src/index.ts`,
+  `backend/app/schemas/settings.py`, `backend/tests/test_settings.py`,
+  `apps/web/src/lib/appearance.ts`, `apps/web/src/hooks/use-app.ts`,
+  `apps/web/src/desktop.d.ts`, `apps/desktop/src/preload.cjs`,
+  `apps/desktop/src/main.cjs`, `apps/web/src/providers/full-view.tsx`,
+  `apps/web/src/providers/full-view-context.ts`, `apps/web/src/App.tsx`,
+  `apps/web/src/components/layout/app-shell.tsx`,
+  `apps/web/src/components/layout/app-header.tsx`,
+  `apps/web/src/pages/workspace-page.tsx`,
+  `apps/web/src/pages/settings-page.tsx`, four en/my locale files,
+  `apps/web/src/test/full-view.test.tsx`,
+  `apps/web/src/test/accessibility.test.tsx`,
+  `apps/web/src/test/settings-backups.test.tsx`, `docs/architecture.md`,
+  `CHANGELOG.md`, `PROJECT_MEMORY.md`, `ROADMAP.md` and `CONTINUE_PROMPT.md`.
+  Exact commands: `backend\.venv\Scripts\python.exe -m pytest backend/tests -q`
+  (476 passed), `npm run test:web` (61 files / 372 tests), `npm run typecheck`,
+  `npm run lint`, `npm run build`, `npm run desktop:build`,
+  `npm run dist -w @docurebuild/desktop -- --config.directories.output=../../dist/desktop-installer-fullview`,
+  and `node scripts/desktop-smoke.mjs --app dist\desktop-installer-fullview\win-unpacked\DocuRebuild.exe --out docs\smoke\desktop-smoke-fullview.json`
+  (12/12 passed in 15 s; Tesseract 5.4.0, 4 blocks, 95.1 mean confidence,
+  sidecar stopped). The installer is
+  `dist/desktop-installer-fullview/DocuRebuild-1.1.4-setup.exe` (201,237,512
+  bytes / 191.92 MiB, SHA-256 02F2A62D...810596) and is not published. No
+  generic IPC bridge was added; the smoke suite does not exercise Full View
+  itself.

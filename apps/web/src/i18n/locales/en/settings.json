@@ -62,7 +62,10 @@
     "motionValues": {
       "full": "Full",
       "reduced": "Reduced"
-    }
+    },
+    "fullView": "Full View",
+    "fullViewDescription": "Open project workspaces in Full View. The workspace button and F11 still toggle it at any time.",
+    "fullViewLabel": "Open projects in Full View"
   },
   "language": {
     "title": "Application language",

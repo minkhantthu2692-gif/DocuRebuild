@@ -370,6 +370,16 @@ function createWindow() {
   mainWindow.on("closed", () => {
     mainWindow = null;
   });
+  mainWindow.on("enter-full-screen", () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send("docurebuild:full-view-changed", true);
+    }
+  });
+  mainWindow.on("leave-full-screen", () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send("docurebuild:full-view-changed", false);
+    }
+  });
 
   const origin = `http://127.0.0.1:${backendPort}`;
   const isAppUrl = (target) => {
@@ -422,6 +432,14 @@ ipcMain.on("docurebuild:config", (event) => {
     platform: "desktop",
     version: app.getVersion(),
   };
+});
+
+ipcMain.handle("docurebuild:set-full-view", (event, enabled) => {
+  if (!mainWindow || mainWindow.isDestroyed()) return false;
+  if (event.sender !== mainWindow.webContents) return false;
+  const next = enabled === true;
+  mainWindow.setFullScreen(next);
+  return next;
 });
 
 const gotLock = app.requestSingleInstanceLock();

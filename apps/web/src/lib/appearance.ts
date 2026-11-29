@@ -10,6 +10,7 @@ export const DEFAULT_APPEARANCE: AppearanceSettings = {
   density: "comfortable",
   font_size: "md",
   motion: "full",
+  full_view_on_open: false,
 };
 
 export function resolveTheme(theme: AppearanceSettings["theme"]): "light" | "dark" {

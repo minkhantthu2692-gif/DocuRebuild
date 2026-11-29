@@ -27,6 +27,7 @@ class AppearanceSettings(BaseModel):
     density: Density = "comfortable"
     font_size: FontSizePreset = "md"
     motion: MotionPreference = "full"
+    full_view_on_open: bool = False
 
 
 class AppearancePatch(BaseModel):
@@ -39,6 +40,7 @@ class AppearancePatch(BaseModel):
     density: Density | None = None
     font_size: FontSizePreset | None = None
     motion: MotionPreference | None = None
+    full_view_on_open: bool | None = None
 
 
 class EditorSettings(BaseModel):

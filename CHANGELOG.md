@@ -6,6 +6,32 @@ supported 1.0 distribution.
 
 ## [Unreleased]
 
+### Added
+
+- **Full View for project workspaces.** A new workspace button and `F11` switch
+  the Electron window to native full screen, hiding the Windows taskbar and the
+  app status bar. The app header stays visible with an **Exit Full View** action
+  away from the workspace. A new appearance setting pre-configures the mode for
+  workspace opens and shows only a right-aligned switch; the button and `F11`
+  still toggle it. The desktop shell exposes only two narrowly scoped IPC methods
+  for this, validates that the request comes from the application window, and
+  reports OS/Escape full-screen changes back to the renderer. In a plain browser
+  the same controls fall back to the standard Fullscreen API.
+
+### Changed
+
+- **Smaller Windows payload.** The PyInstaller bundle now omits unused MuPDF
+  development headers and import libraries, and the Tesseract payload drops 20
+  unused Pango/Cairo/GLib/fontconfig DLLs while keeping `libexpat` and
+  `libiconv` for `libarchive`. A clean packaged build fell from 195.93 MB to
+  191.91 MB and the installed footprint from 598.41 MB to 582.79 MB; the 12/12
+  desktop smoke suite and the real-scan OCR benchmark were unchanged. A fresh
+  local 1.1.4 installer from the Full View tree is
+  `dist/desktop-installer-fullview/DocuRebuild-1.1.4-setup.exe`
+  (201,237,512 bytes / 191.92 MiB, SHA-256
+  `02F2A62DDD2685270EBD58FD97C210D2E5C05D86FC2A976A99ECCBD7B0810596`), and the
+  packaged smoke suite passed 12/12 in 15 s. No installer was republished.
+
 ## [1.1.4] - 2026-11-28
 
 A Windows x64 maintenance build carrying the OCR cancellation and stale-run

@@ -12,6 +12,8 @@ declare global {
       apiToken?: string;
       platform: "desktop";
       version: string;
+      setFullView?: (enabled: boolean) => Promise<boolean>;
+      onFullViewChange?: (callback: (enabled: boolean) => void) => () => void;
     };
   }
 }

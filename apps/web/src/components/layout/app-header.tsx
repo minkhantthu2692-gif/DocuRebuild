@@ -3,6 +3,7 @@ import {
   Check,
   FolderOpen,
   Languages,
+  Minimize2,
   Monitor,
   Moon,
   Plus,
@@ -31,6 +32,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { useAppSettings, useUpdateSettings } from "@/hooks/use-app";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { useFullView } from "@/providers/full-view-context";
 
 const THEME_OPTIONS: Array<{
   value: AppearanceSettings["theme"];
@@ -51,6 +53,7 @@ export function AppHeader() {
 
   const { data: settings } = useAppSettings();
   const updateSettings = useUpdateSettings();
+  const { isFullView, toggleFullView } = useFullView();
   const theme = settings?.appearance.theme ?? "system";
 
   const recentProjects = useQuery({
@@ -61,6 +64,7 @@ export function AppHeader() {
 
   const ThemeIcon = theme === "dark" ? Moon : theme === "light" ? Sun : Monitor;
   const onProjects = location.pathname === "/";
+  const onWorkspace = location.pathname.startsWith("/projects/");
 
   return (
     <header className="glass-panel z-header flex h-header shrink-0 items-center gap-2 border-x-0 border-t-0 px-2.5 sm:px-4">
@@ -142,6 +146,22 @@ export function AppHeader() {
       </nav>
 
       <div className="ml-auto flex items-center gap-0.5 sm:gap-1">
+        {isFullView && !onWorkspace ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t("fullView.exit")}
+                onClick={toggleFullView}
+              >
+                <Minimize2 />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{t("fullView.exit")}</TooltipContent>
+          </Tooltip>
+        ) : null}
+
         <DropdownMenu>
           <Tooltip>
             <TooltipTrigger asChild>

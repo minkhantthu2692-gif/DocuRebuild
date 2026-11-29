@@ -50,6 +50,11 @@ DocuRebuild.exe (Electron)
 - The backend requires that token for every `/api` request when
   `DOCUREBUILD_API_TOKEN` is set. Without the variable (development and tests) the
   API stays open on loopback, which preserves the existing workflow.
+- Full View uses two additional preload methods only: `setFullView(boolean)` and
+  `onFullViewChange(callback)`. The main process accepts the request only from the
+  application window's `webContents` and reports native
+  `enter-full-screen`/`leave-full-screen` events back to the renderer; there is no
+  generic IPC bridge.
 - The built SPA is served by the API process, so desktop mode is same-origin: no
   CORS exception and no second server to manage.
 - The renderer runs with `sandbox`, `contextIsolation`, `nodeIntegration: false`

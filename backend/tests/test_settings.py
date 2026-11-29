@@ -8,6 +8,7 @@ def test_default_settings(client: TestClient) -> None:
     assert settings["language"] == "en"
     assert settings["appearance"]["theme"] == "system"
     assert settings["appearance"]["accent"] == "indigo"
+    assert settings["appearance"]["full_view_on_open"] is False
     assert settings["editor"]["document_font"] == "serif"
     assert settings["export"] == {
         "pdf_page_size": "a4",
@@ -52,6 +53,16 @@ def test_invalid_settings_are_rejected(client: TestClient) -> None:
 
     response = client.patch("/api/settings", json={"export": {"pdf_margin": "huge"}})
     assert response.status_code == 422
+
+
+def test_full_view_preference_persists(client: TestClient) -> None:
+    response = client.patch(
+        "/api/settings",
+        json={"appearance": {"full_view_on_open": True}},
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["appearance"]["full_view_on_open"] is True
+    assert client.get("/api/settings").json()["appearance"]["full_view_on_open"] is True
 
 
 def test_export_settings_persist(client: TestClient) -> None:

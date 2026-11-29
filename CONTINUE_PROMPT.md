@@ -10,16 +10,15 @@ status and reading order; open `PROJECT_MEMORY.md` (architecture/decisions) or
 
 ```text
 Continue DocuRebuild from the state below. This is the authoritative handover as
-of 2026-11-28; do not reconstruct context by re-reading the rest of the docs.
+of 2026-11-29; do not reconstruct context by re-reading the rest of the docs.
 
 FRESH SESSION CHECKS
 - Working directory: C:\Users\minkh\OneDrive\Desktop\DocuRebuild
 - Run git status -sb and git log --oneline -10. At handover: branch `main`, HEAD
-  is `5338cf6` (docs record of the 1.1.4 release) on top of the 1.1.4 commit
-  `6d17b57` and `bbf1449`, `origin/main` in sync and the working tree clean.
-  v1.1.4 is published as a GitHub release from tag `v1.1.4` at `6d17b57`; the
-  release asset was re-downloaded and its checksum matched.
-  Treat unfamiliar work as the owner's; do not discard it.
+  is the Full View commit on top of `e6dca6f`, with `origin/main` in sync. Use
+  `git log --oneline -10` for the exact hash. v1.1.4 is published as a GitHub
+  release from tag `v1.1.4` at `6d17b57`; the release asset was re-downloaded and
+  its checksum matched.
 - Do not create a new project or re-initialise git.
 - AGENTS.md is loaded automatically and is the entry point. Read
   PROJECT_MEMORY.md and ROADMAP.md on demand per its reading order; do not bulk
@@ -37,20 +36,31 @@ CURRENT VERIFIED STATE
 - Version 1.1.4 is published as the v1.1.4 GitHub release from tag `v1.1.4` at
   commit `6d17b57`. v1.1.1 remains available. Do not publish any newer work
   without an explicit owner request.
-- Latest checks: 475 backend tests, 60 web files / 369 tests, typecheck, lint and
-  production build clean. `npm run smoke:desktop` passed 12/12 packaged steps on
-  the win-unpacked build in 15 s; the installed 1.1.4 build passed 12/12 in 13 s
+- Latest checks: 476 backend tests, 61 web files / 372 tests, typecheck, lint and
+  production build clean. The packaged 1.1.4 `win-unpacked` build passed 12/12
+  smoke steps in 15 s; the installed 1.1.4 build passed 12/12 in 13 s
   (Tesseract 5.4.0, 4 OCR blocks, 95.1 confidence, backup/restore, sidecar
   stopped). Install → smoke → uninstall (project data retained) → reinstall was
   verified; one first installed-smoke attempt timed out on import and passed on
-  rerun. The smoke does not exercise the Cancel button; cancellation is covered
-  by backend tests.
+  rerun. The smoke does not exercise Cancel or Full View; cancellation is covered
+  by backend tests and Full View by component/IPC tests.
 - Published 1.1.4 installer: DocuRebuild-1.1.4-setup.exe,
   205,449,910 bytes (195.93 MB), SHA-256
   38F29388F64DF555BF9C46DBDBC094CE2868FE4DE84BE619B212FD9837758DD6; re-downloaded
   anonymously from the release with a matching size and hash.
 - Published 1.1.1 installer: DocuRebuild-1.1.1-setup.exe, 204.19 MB, SHA-256
   9CC17F7EDF0138A7FC452844C89B0F2EC653970258F3888A661AB3773FAC13CB.
+- Locally built optimized 1.1.4 installer from commit `e6dca6f`:
+  `dist/desktop-installer-trim/DocuRebuild-1.1.4-setup.exe`, 201,236,380 bytes
+  (191.91 MB), SHA-256
+  3E48ABD0FEC94A41D4CA8D32861134F18A90B5A9D67C86A6DE12A5F51EDE6074; packaged
+  smoke 12/12 in 13 s and real-scan OCR unchanged. It is not published.
+- Fresh local installer from the Full View tree:
+  `dist/desktop-installer-fullview/DocuRebuild-1.1.4-setup.exe`, 201,237,512 bytes
+  (191.92 MiB), SHA-256
+  02F2A62DDD2685270EBD58FD97C210D2E5C05D86FC2A976A99ECCBD7B0810596; packaged
+  `win-unpacked` smoke 12/12 in 15 s. The smoke does not exercise Full View; no
+  installer was published.
 - Locally built 1.1.3 installer: DocuRebuild-1.1.3-setup.exe, 205,444,142 bytes
   (195.93 MB), SHA-256
   BCB80868CF88EE9A8581BB12CA84FB2B798CFC137E77D082640B62FD7D687E20. The earlier
@@ -61,8 +71,8 @@ CURRENT VERIFIED STATE
   1.1.1. The 1.1.2 installer (56BEA0EB...88117) also remains in dist/ unchanged.
 
 BASELINE COMMANDS (run before changing behaviour)
-  backend\.venv\Scripts\python.exe -m pytest backend/tests -q   # 475 passed
-  npm run test:web                                             # 369 tests / 60 files
+  backend\.venv\Scripts\python.exe -m pytest backend/tests -q   # 476 passed
+  npm run test:web                                             # 372 tests / 61 files
   npm run typecheck
   npm run lint
   npm run build                 # UI changes
@@ -90,6 +100,11 @@ REMAINING WORK
   with a benchmark-backed decision not to implement; Tesseract remains the sole
   default engine. Mobile/PWA/camera/cloud are out of scope, not backlog.
 - OCR cancellation and stale-run recovery are done (see the session log).
+- The workspace Full View change and its local installer are committed and
+  pushed, but not published. The packaged smoke suite does not exercise Full
+  View itself; no additional Full View-specific smoke step has been added. Do
+  not publish a newer installer without an explicit owner request and a newly
+  verified asset.
 - Other recorded items are known gaps, not tasks unless the owner approves one:
   a larger real-scan corpus, text-only merged-cell detection, a bundled offline
   LaTeX typesetter, OMML edge cases, automatic update checking and account-level
@@ -112,6 +127,9 @@ DURABLE INVARIANTS
 - OCR cancellation is cooperative: a per-run event stops the engine process,
   only a running row can become succeeded, and active rows without a live worker
   recover as ocr_interrupted (or cancelled while cancelling).
+- Full View uses only a validated boolean IPC setter and a native-state
+  subscription from the main window's `webContents`; there is no generic IPC
+  bridge. Browser mode falls back to the standard Fullscreen API.
 - Use design tokens for all UI values; no hardcoded colours, sizes or spacing.
 - Every user-facing string needs keys in both en and my; key-parity tests pass.
 - Alembic migrations are never rewritten after users apply them.
@@ -134,6 +152,28 @@ WORKING RULES
   verified checksum evidence.
 
 SESSION LOG (most recent first; append after each approved task)
+- 2026-11-29: workspace Full View. Added a workspace button and global `F11`
+  toggle, native Electron full screen through two narrow preload methods
+  (`setFullView`, `onFullViewChange`), native event sync for Escape/OS exits, a
+  browser Fullscreen API fallback, hidden app status bar in Full View, a header
+  **Exit Full View** action away from the workspace, and an appearance setting
+  with a right-aligned switch and en/my keys. New shared
+  `AppearanceSettings.full_view_on_open` field, backend settings patch support,
+  `FullViewProvider`, focused component/IPC tests and settings/accessibility test
+  updates. Verified with 476 backend tests, 61 web files / 372 web tests,
+  typecheck, lint and production build clean. A fresh local installer from the
+  tree is `dist/desktop-installer-fullview/DocuRebuild-1.1.4-setup.exe`
+  (201,237,512 bytes / 191.92 MiB, SHA-256
+  02F2A62D...810596); packaged `win-unpacked` smoke passed 12/12 in 15 s. The
+  smoke does not exercise Full View itself. Committed and pushed; not published.
+- 2026-11-29 e6dca6f: smaller Windows payload. The PyInstaller spec omits unused
+  MuPDF development headers/import libraries and `prepare-tesseract.mjs` drops 20
+  unused Pango/Cairo/GLib/fontconfig DLLs while keeping `libexpat`/`libiconv` for
+  `libarchive`. Clean `npm run desktop:dist`:
+  `dist/desktop-installer-trim/DocuRebuild-1.1.4-setup.exe`, 201,236,380 bytes
+  (191.91 MB), SHA-256 3E48ABD0...EDE6074; 12/12 packaged smoke in 13 s and
+  real-scan OCR unchanged at 22.64% CER / 73.66% WER. Installed footprint
+  598.41 -> 582.79 MB. Committed and pushed; not published.
 - 2026-11-28: 1.1.4 published. Annotated tag `v1.1.4` at `6d17b57` pushed and a
   non-draft GitHub release created with DocuRebuild-1.1.4-setup.exe
   (205,449,910 bytes, SHA-256 38F29388...58DD6). Installer QA on Windows 11 x64:

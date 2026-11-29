@@ -43,6 +43,10 @@
     "burmese": "မြန်မာ",
     "system": "System language"
   },
+  "fullView": {
+    "enter": "Enter Full View",
+    "exit": "Exit Full View"
+  },
   "phases": {
     "label": "Phase {{number}}",
     "comingSoon": "Coming in phase {{number}}"

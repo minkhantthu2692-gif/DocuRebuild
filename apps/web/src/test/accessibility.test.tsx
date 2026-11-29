@@ -3,6 +3,7 @@ import { MemoryRouter, Outlet, Route, Routes } from "react-router-dom";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { AppShell } from "@/components/layout/app-shell";
+import { FullViewProvider } from "@/providers/full-view";
 import {
   Dialog,
   DialogContent,
@@ -28,13 +29,15 @@ beforeAll(async () => {
 describe("installed-app accessibility primitives", () => {
   it("provides a keyboard skip link and a focusable main landmark", () => {
     render(
-      <MemoryRouter>
-        <Routes>
-          <Route element={<AppShell />}>
-            <Route index element={<Outlet />} />
-          </Route>
-        </Routes>
-      </MemoryRouter>,
+      <FullViewProvider>
+        <MemoryRouter>
+          <Routes>
+            <Route element={<AppShell />}>
+              <Route index element={<Outlet />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </FullViewProvider>,
     );
 
     const skipLink = screen.getByRole("link", { name: "Skip to main content" });

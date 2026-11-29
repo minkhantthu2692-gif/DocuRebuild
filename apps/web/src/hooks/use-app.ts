@@ -42,6 +42,7 @@ function mergeSettings(current: AppSettings | undefined, patch: SettingsPatch): 
       density: "comfortable",
       font_size: "md",
       motion: "full",
+      full_view_on_open: false,
     },
     editor: { document_font: "serif" },
     export: { pdf_page_size: "a4", pdf_margin: "normal" },

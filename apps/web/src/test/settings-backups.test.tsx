@@ -20,6 +20,7 @@ const settings = {
     density: "comfortable" as const,
     font_size: "md" as const,
     motion: "full" as const,
+    full_view_on_open: false,
   },
   editor: { document_font: "serif" as const },
   backups: { auto_on_open: false, interval_hours: 24, keep_copies: 5 },
@@ -110,6 +111,20 @@ describe("backup settings", () => {
 
     expect(mocks.update).toHaveBeenCalledWith(
       { backups: { auto_on_open: true } },
+      expect.any(Object),
+    );
+  });
+});
+
+describe("full view setting", () => {
+  it("opens project workspaces in full view when enabled", () => {
+    renderPage();
+
+    expect(screen.queryByText("Open projects in Full View")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText("Open projects in Full View"));
+
+    expect(mocks.update).toHaveBeenCalledWith(
+      { appearance: { full_view_on_open: true } },
       expect.any(Object),
     );
   });
