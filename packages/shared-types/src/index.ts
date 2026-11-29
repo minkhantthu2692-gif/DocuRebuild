@@ -550,13 +550,124 @@ export type AiTaskId =
   | "ocr_cleanup"
   | "region_proposals"
   | "equation_transcription"
-  | "table_structure";
+  | "table_structure"
+  | "assistant_chat";
 
 /** "default" is the fallback route used by tasks without their own route. */
 export type AiRouteTask = AiTaskId | "default";
 
 export type AiUsageTask = AiTaskId;
+export type AssistantLanguage = "en" | "my";
 export type AiSuggestionStatus = "pending" | "accepted" | "rejected";
+
+export interface AssistantSession {
+  id: string;
+  title: string;
+  language: AssistantLanguage;
+  connection_id: string;
+  model_id: string;
+  created_at: string;
+  updated_at: string;
+  message_count: number;
+  preview: string;
+}
+
+export interface AssistantSessionsResponse {
+  sessions: AssistantSession[];
+}
+
+export interface AssistantMessageAttachment {
+  name: string;
+  size: number;
+}
+
+export interface AssistantMessage {
+  id: string;
+  session_id: string;
+  role: "user" | "assistant";
+  content: string;
+  provider: string | null;
+  model: string | null;
+  cached: boolean;
+  cache_id: string | null;
+  attachments: AssistantMessageAttachment[];
+  created_at: string;
+}
+
+export interface AssistantMessagesResponse {
+  messages: AssistantMessage[];
+}
+
+export interface AssistantAttachment {
+  name: string;
+  size: number;
+  text: string;
+  truncated: boolean;
+  supported: boolean;
+}
+
+export interface AssistantCacheStats {
+  entries: number;
+  limit: number;
+  ttl_days: number;
+  similarity_threshold: number;
+}
+
+export interface AssistantAttachmentInput {
+  name: string;
+  size: number;
+  text: string;
+}
+
+export interface AssistantSendInput {
+  content: string;
+  language: AssistantLanguage;
+  connection_id?: string | null;
+  model_id?: string | null;
+  attachments?: AssistantAttachmentInput[];
+  document_text?: string | null;
+  bypass_cache?: boolean;
+  regenerate?: boolean;
+  allow_ai_match?: boolean;
+  confirm_paid?: boolean;
+}
+
+export interface AssistantStreamMeta {
+  type: "meta";
+  cached: boolean;
+  cache_id?: string | null;
+  cache_score?: number;
+  cache_mode?: "local" | "ai" | "none";
+  provider?: string | null;
+  model?: string | null;
+  connection_name?: string;
+  session_id?: string;
+  user_message?: AssistantMessage;
+}
+
+export interface AssistantStreamDone {
+  type: "done";
+  cached: boolean;
+  cache_id?: string | null;
+  session_id?: string;
+  provider?: string | null;
+  model?: string | null;
+  input_tokens?: number | null;
+  output_tokens?: number | null;
+  message?: AssistantMessage;
+}
+
+export interface AssistantStreamError {
+  type: "error";
+  code: string;
+  message: string;
+}
+
+export type AssistantStreamEvent =
+  | AssistantStreamMeta
+  | { type: "delta"; text: string }
+  | AssistantStreamDone
+  | AssistantStreamError;
 export type AiUsageOutcome = "success" | "error";
 export type AiTask = "ocr_cleanup";
 

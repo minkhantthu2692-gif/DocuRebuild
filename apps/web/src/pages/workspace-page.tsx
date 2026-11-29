@@ -14,7 +14,13 @@ import {
   Pencil,
   Trash2,
 } from "lucide-react";
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
@@ -22,6 +28,8 @@ import { DeleteProjectDialog } from "@/components/projects/delete-project-dialog
 import { RenameProjectDialog } from "@/components/projects/rename-project-dialog";
 import { DownloadBackupMenuItem } from "@/components/projects/backup-actions";
 import { DownloadBackupDialog } from "@/components/projects/download-backup-dialog";
+import { AssistantPanel } from "@/components/workspace/assistant-panel";
+import { AssistantPanelContext } from "@/components/workspace/assistant-context";
 import { EditorPanel } from "@/components/workspace/editor-panel";
 import { LocalBackupsDialog } from "@/components/workspace/local-backups-dialog";
 import { ProjectActivityDialog } from "@/components/workspace/project-activity-dialog";
@@ -45,6 +53,7 @@ import { useApiErrorMessage } from "@/hooks/use-api-error";
 import { useAppSettings } from "@/hooks/use-app";
 import { useOpenProject, useProject } from "@/hooks/use-projects";
 import { useFullView } from "@/providers/full-view-context";
+import { readAssistantLayout, writeAssistantLayout } from "@/lib/assistant-layout";
 import {
   MAX_SPLIT,
   MIN_SPLIT,
@@ -83,6 +92,22 @@ export function WorkspacePage() {
   const [layout, setLayout] = useState<WorkspaceLayout>(() => readWorkspaceLayout());
   const layoutRef = useRef(layout);
   layoutRef.current = layout;
+  const [assistantOpen, setAssistantOpen] = useState(
+    () => readAssistantLayout().open,
+  );
+
+  useEffect(() => {
+    writeAssistantLayout({ ...readAssistantLayout(), open: assistantOpen });
+  }, [assistantOpen]);
+
+  const assistantControls = useMemo(
+    () => ({
+      open: assistantOpen,
+      setOpen: setAssistantOpen,
+      toggle: () => setAssistantOpen((current) => !current),
+    }),
+    [assistantOpen],
+  );
   const containerRef = useRef<HTMLDivElement>(null);
   const [renameOpen, setRenameOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -161,6 +186,7 @@ export function WorkspacePage() {
 
   return (
     <WorkspaceActionsProvider>
+      <AssistantPanelContext.Provider value={assistantControls}>
       <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex h-panel shrink-0 items-center gap-1.5 border-b border-border/60 bg-background/40 px-2.5 backdrop-blur-md">
         <Tooltip>
@@ -344,6 +370,8 @@ export function WorkspacePage() {
             <EditorPanel projectId={projectId} className="w-full" />
           </div>
         ) : null}
+
+        {assistantOpen ? <AssistantPanel projectId={projectId} /> : null}
       </div>
 
       <RenameProjectDialog
@@ -379,6 +407,7 @@ export function WorkspacePage() {
         onOpenChange={setRestorePagesOpen}
       />
       </div>
+      </AssistantPanelContext.Provider>
     </WorkspaceActionsProvider>
   );
 }

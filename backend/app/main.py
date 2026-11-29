@@ -16,6 +16,7 @@ from app.core.handlers import install_error_handlers
 from app.db.session import get_session_factory, run_migrations
 from app.api.routes import (
     ai,
+    assistant,
     elements,
     equations,
     fonts,
@@ -122,6 +123,7 @@ def create_app() -> FastAPI:
     app.include_router(equations.router, prefix="/api")
     app.include_router(tables.router, prefix="/api")
     app.include_router(ai.router, prefix="/api")
+    app.include_router(assistant.router, prefix="/api")
 
     web_dist = app_settings.web_dist
     if web_dist is not None:

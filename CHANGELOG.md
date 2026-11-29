@@ -6,8 +6,23 @@ supported 1.0 distribution.
 
 ## [Unreleased]
 
+## [1.1.5] - 2026-11-29
+
+A Windows x64 feature build adding the AI Assistant panel, workspace Full View
+and the source-viewer Hand tool on top of 1.1.4, and trimming the desktop
+payload. Project schema migration 12 adds assistant chat and cache tables;
+existing projects upgrade automatically. Includes the fix that let the assistant
+model picker list configured text models.
+
 ### Added
 
+- **Hand tool for the source viewer.** Zoomed pages can now be panned by
+  dragging: a new **Hand tool** toggle in the viewer toolbar switches the page
+  to a grab cursor, and holding `Space` over the viewer pans temporarily with
+  any tool in use. `Esc` leaves the hand tool, turning it on cancels an active
+  region selection (and starting a selection turns it off), and overlay
+  buttons stay clickable. Panning only moves the viewport; page assets, OCR text
+  and extracted content are untouched.
 - **Full View for project workspaces.** A new workspace button and `F11` switch
   the Electron window to native full screen, hiding the Windows taskbar and the
   app status bar. The app header stays visible with an **Exit Full View** action
@@ -17,9 +32,38 @@ supported 1.0 distribution.
   for this, validates that the request comes from the application window, and
   reports OS/Escape full-screen changes back to the renderer. In a plain browser
   the same controls fall back to the standard Fullscreen API.
+- **AI Assistant panel.** The editor toolbar now opens a resizable right-side
+  assistant with Chat, History and Prebuilt Prompts. It reuses the configured
+  BYOK providers and dynamic model lists, streams replies, and supports Stop,
+  Copy, Retry, Regenerate, Enter to send and Shift+Enter for a new line. Chats
+  are stored in the project database, survive an app restart, and can be
+  created, renamed, deleted and switched without leaving the workspace. The
+  reply-language switch (English/Burmese) is a preference: an explicit language
+  request in the message wins, and local scripts, code, equations and technical
+  terms are preserved. Six prompts can be edited before sending, and supported
+  files (text, Markdown, CSV, JSON, XML, HTML, code, PDF and DOCX) can be
+  attached with type/size validation and clear extraction errors.
+- **Local assistant response cache.** Repeated or semantically similar questions
+  can reuse a saved reply without another provider request. Matching is local
+  first (normalised text, language, model, attachment and recent-conversation
+  context); an uncertain match can ask the configured model to compare at most
+  five candidate questions, never saved answers. Paid connections never trigger
+  this hidden matching call. Cached replies are labelled and offer **Retry with
+  real AI**; entries expire after 30 days, are capped at 200 per project and can
+  be cleared from the assistant menu. A new `assistant_chat` AI task falls back
+  to the default route, and project schema migration 12 adds the chat and cache
+  tables.
 
 ### Changed
 
+- **Assistant model picker fetches every configured model.** The panel previously
+  requested the per-connection model list with no connection selected, so it
+  reported "No text model is configured" even when the AI settings showed ready
+  routes and hundreds of models. It now loads the all-connections text catalogue;
+  the existing per-connection query stays disabled until a connection is chosen.
+- **Assistant input is isolated from editor shortcuts.** While typing in the
+  assistant panel, `Ctrl+F` and `Ctrl+K` no longer open the editor find or link
+  dialog; native copy, cut, paste, select-all, undo and redo keep working.
 - **Smaller Windows payload.** The PyInstaller bundle now omits unused MuPDF
   development headers and import libraries, and the Tesseract payload drops 20
   unused Pango/Cairo/GLib/fontconfig DLLs while keeping `libexpat` and

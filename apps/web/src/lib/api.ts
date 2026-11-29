@@ -36,6 +36,13 @@ import type {
   AiUsageResponse,
   AiUsageTask,
   AppCapabilities,
+  AssistantAttachment,
+  AssistantCacheStats,
+  AssistantLanguage,
+  AssistantMessagesResponse,
+  AssistantSendInput,
+  AssistantSession,
+  AssistantSessionsResponse,
   AppMeta,
   AppSettings,
   AppearanceSettings,
@@ -657,6 +664,76 @@ export const api = {
     return request<AiUsageHistoryResponse>(`/ai/usage/history${suffix}`);
   },
   clearAiUsage: () => request<void>("/ai/usage", { method: "DELETE" }),
+
+  listAssistantSessions: (projectId: string) =>
+    request<AssistantSessionsResponse>(`/projects/${projectId}/assistant/sessions`),
+  createAssistantSession: (projectId: string, language: AssistantLanguage = "en") =>
+    request<AssistantSession>(`/projects/${projectId}/assistant/sessions`, {
+      method: "POST",
+      body: JSON.stringify({ language }),
+    }),
+  renameAssistantSession: (projectId: string, sessionId: string, title: string) =>
+    request<AssistantSession>(
+      `/projects/${projectId}/assistant/sessions/${sessionId}`,
+      { method: "PATCH", body: JSON.stringify({ title }) },
+    ),
+  deleteAssistantSession: (projectId: string, sessionId: string) =>
+    request<{ ok: boolean }>(
+      `/projects/${projectId}/assistant/sessions/${sessionId}`,
+      { method: "DELETE" },
+    ),
+  listAssistantMessages: (projectId: string, sessionId: string) =>
+    request<AssistantMessagesResponse>(
+      `/projects/${projectId}/assistant/sessions/${sessionId}/messages`,
+    ),
+  uploadAssistantAttachment: (projectId: string, file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return request<AssistantAttachment>(
+      `/projects/${projectId}/assistant/attachments`,
+      { method: "POST", body: form },
+    );
+  },
+  getAssistantCache: (projectId: string) =>
+    request<AssistantCacheStats>(`/projects/${projectId}/assistant/cache`),
+  clearAssistantCache: (projectId: string) =>
+    request<{ deleted: number }>(`/projects/${projectId}/assistant/cache`, {
+      method: "DELETE",
+    }),
+  /**
+   * Open the assistant SSE response. The caller parses the event stream, so a
+   * stop button can abort the same request that is being read.
+   */
+  streamAssistantMessage: async (
+    projectId: string,
+    sessionId: string,
+    payload: AssistantSendInput,
+    signal?: AbortSignal,
+  ): Promise<Response> => {
+    let response: Response;
+    try {
+      response = await fetch(
+        `${API_BASE}/projects/${projectId}/assistant/sessions/${sessionId}/messages`,
+        {
+          method: "POST",
+          headers: {
+            Accept: "text/event-stream",
+            "Content-Type": "application/json",
+            ...desktopAuthHeaders(),
+          },
+          body: JSON.stringify(payload),
+          signal,
+        },
+      );
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") throw error;
+      throw new ApiError("network_unreachable", "The local backend is not reachable.", 0);
+    }
+    if (!response.ok) {
+      throw await errorFromResponse(response);
+    }
+    return response;
+  },
   createAiCleanupSuggestion: (
     projectId: string,
     pageId: string,

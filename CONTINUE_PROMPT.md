@@ -36,8 +36,12 @@ CURRENT VERIFIED STATE
 - Version 1.1.4 is published as the v1.1.4 GitHub release from tag `v1.1.4` at
   commit `6d17b57`. v1.1.1 remains available. Do not publish any newer work
   without an explicit owner request.
-- Latest checks: 476 backend tests, 61 web files / 372 tests, typecheck, lint and
-  production build clean. The packaged 1.1.4 `win-unpacked` build passed 12/12
+- Latest checks: 490 backend tests, 66 web files / 389 tests, typecheck, lint and
+  production build clean. The unreleased AI Assistant panel is complete in the
+  working tree (not committed or published); its packaged build passed 12/12
+  smoke steps plus a live panel/API/prompt check. The normal smoke path was run
+  from an isolated profile copy because a user-installed instance held the
+  profile lock; no live provider stream was exercised. The packaged 1.1.4 `win-unpacked` build passed 12/12
   smoke steps in 15 s; the installed 1.1.4 build passed 12/12 in 13 s
   (Tesseract 5.4.0, 4 OCR blocks, 95.1 confidence, backup/restore, sidecar
   stopped). Install → smoke → uninstall (project data retained) → reinstall was
@@ -71,8 +75,8 @@ CURRENT VERIFIED STATE
   1.1.1. The 1.1.2 installer (56BEA0EB...88117) also remains in dist/ unchanged.
 
 BASELINE COMMANDS (run before changing behaviour)
-  backend\.venv\Scripts\python.exe -m pytest backend/tests -q   # 476 passed
-  npm run test:web                                             # 372 tests / 61 files
+  backend\.venv\Scripts\python.exe -m pytest backend/tests -q   # 490 passed
+  npm run test:web                                             # 389 tests / 66 files
   npm run typecheck
   npm run lint
   npm run build                 # UI changes
@@ -152,6 +156,18 @@ WORKING RULES
   verified checksum evidence.
 
 SESSION LOG (most recent first; append after each approved task)
+- 2026-11-29: AI Assistant panel. Added the editor toolbar toggle, resizable
+  Chat/History/Prompts panel, BYOK streaming with Stop/Retry/Regenerate/Copy,
+  English/Burmese reply preference with explicit-message precedence, project
+  sessions/messages (project schema migration 12), validated attachments, six
+  editable prompts, and a local-first response cache with bounded AI matching,
+  30-day/200-entry limits and manual clearing. Provider adapters gained native
+  multi-turn history and streaming; the router gained `assistant_chat` and an
+  explicit model override. Paid connections skip hidden cache matching; explicit
+  language requests change cache identity. Verified with 490 backend tests,
+  66 web files / 389 web tests, typecheck, lint, production build, a 12/12
+  packaged smoke pass and a live packaged panel/API/prompt check. Not committed
+  or published.
 - 2026-11-29: workspace Full View. Added a workspace button and global `F11`
   toggle, native Electron full screen through two narrow preload methods
   (`setFullView`, `onFullViewChange`), native event sync for Escape/OS exits, a

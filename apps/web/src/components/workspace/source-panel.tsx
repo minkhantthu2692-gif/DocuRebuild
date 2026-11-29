@@ -3,6 +3,7 @@
   ArrowRight,
   ChevronLeft,
   ChevronRight,
+  Hand,
   Image as ImageIcon,
   Images,
   Layers,
@@ -318,6 +319,9 @@ export function SourcePanel({ projectId, className, onContentInserted }: SourceP
   const [editsOpen, setEditsOpen] = useState(false);
   const [elementsOpen, setElementsOpen] = useState(false);
   const [selectMode, setSelectMode] = useState(false);
+  const [handTool, setHandTool] = useState(false);
+  const [spacePan, setSpacePan] = useState(false);
+  const [panning, setPanning] = useState(false);
   const [pendingSelection, setPendingSelection] = useState<SourceRect | null>(null);
   const [proposalsOn, setProposalsOn] = useState(false);
   const [pendingProposal, setPendingProposal] = useState<RegionProposal | null>(null);
@@ -330,6 +334,13 @@ export function SourcePanel({ projectId, className, onContentInserted }: SourceP
   const imageRef = useRef<HTMLImageElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const viewerHoverRef = useRef(false);
+  const panRef = useRef<{
+    x: number;
+    y: number;
+    scrollLeft: number;
+    scrollTop: number;
+  } | null>(null);
   const activeFrameRef = useRef<ImageFrame | null>(null);
   // A proposal chosen from the cross-page review for another page. It is held
   // here so the page-change reset cannot discard it before the new page loads.
@@ -468,6 +479,109 @@ export function SourcePanel({ projectId, className, onContentInserted }: SourceP
     activeFrameRef.current = null;
   };
 
+  // Hand tool: dragging the viewer moves the page instead of starting a
+  // selection. It only scrolls, so the underlying assets stay untouched.
+  const handMode = handTool || spacePan;
+
+  const endPan = useCallback(() => {
+    panRef.current = null;
+    setPanning(false);
+  }, []);
+
+  const startPan = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return;
+    // Overlay controls stay clickable while the hand tool is active.
+    const target = event.target instanceof Element ? event.target : null;
+    if (target?.closest("button, a, [role='button']")) return;
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // Best-effort, as for region selection.
+    }
+    panRef.current = {
+      x: event.clientX,
+      y: event.clientY,
+      scrollLeft: viewport.scrollLeft,
+      scrollTop: viewport.scrollTop,
+    };
+    setPanning(true);
+  };
+
+  const movePan = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const pan = panRef.current;
+    const viewport = viewportRef.current;
+    if (!pan || !viewport) return;
+    viewport.scrollLeft = pan.scrollLeft - (event.clientX - pan.x);
+    viewport.scrollTop = pan.scrollTop - (event.clientY - pan.y);
+  };
+
+  const toggleHandTool = () => {
+    if (handTool) {
+      setHandTool(false);
+      endPan();
+      return;
+    }
+    cancelRegionSelect();
+    setHandTool(true);
+  };
+
+  // A released Space (or leaving the viewer) must never leave a stale mode on.
+  useEffect(() => {
+    if (!handMode) endPan();
+  }, [handMode, endPan]);
+
+  // A page change mid-drag must not carry the old scroll origin over.
+  useEffect(() => {
+    endPan();
+  }, [currentPage?.id, endPan]);
+
+  // Space pans temporarily while the pointer is over the viewer, the same way
+  // image editors work. Typing targets keep their space key.
+  useEffect(() => {
+    const isTypingTarget = (target: EventTarget | null) => {
+      const element = target instanceof HTMLElement ? target : null;
+      if (!element) return false;
+      return (
+        element.isContentEditable ||
+        element.tagName === "INPUT" ||
+        element.tagName === "TEXTAREA" ||
+        element.tagName === "SELECT"
+      );
+    };
+    const down = (event: KeyboardEvent) => {
+      if (event.code !== "Space" || event.repeat) return;
+      if (!viewerHoverRef.current || isTypingTarget(event.target)) return;
+      event.preventDefault();
+      setSpacePan(true);
+    };
+    const up = (event: KeyboardEvent) => {
+      if (event.code === "Space") setSpacePan(false);
+    };
+    const reset = () => setSpacePan(false);
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", reset);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", reset);
+    };
+  }, []);
+
+  // Escape leaves the hand tool, mirroring region-selection cancel.
+  useEffect(() => {
+    if (!handTool) return;
+    const handler = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setHandTool(false);
+      endPan();
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [handTool, endPan]);
+
   const consumePendingSelection = useCallback(() => {
     setPendingSelection(null);
   }, []);
@@ -538,6 +652,8 @@ export function SourcePanel({ projectId, className, onContentInserted }: SourceP
     setElementsOpen(false);
     setProposalsOn(false);
     resetAiRegions();
+    setHandTool(false);
+    endPan();
     setSelectMode(true);
     setDragStart(null);
     setDragCurrent(null);
@@ -1176,6 +1292,14 @@ export function SourcePanel({ projectId, className, onContentInserted }: SourceP
 
             <div className="ml-auto flex items-center gap-0.5">
               <ToolButton
+                label={t("viewer.handTool")}
+                icon={Hand}
+                active={handTool}
+                onClick={toggleHandTool}
+                testId="source-hand-tool"
+              />
+              <span className="mx-1 h-5 w-px bg-border/70" aria-hidden="true" />
+              <ToolButton
                 label={t("viewer.zoomOut")}
                 icon={ZoomOut}
                 disabled={scale.kind === "zoom" && scale.value <= MIN_ZOOM}
@@ -1319,6 +1443,16 @@ export function SourcePanel({ projectId, className, onContentInserted }: SourceP
             </div>
           ) : null}
 
+          {handTool ? (
+            <div
+              aria-live="polite"
+              className="flex shrink-0 items-center gap-2 border-b border-primary/30 bg-primary/5 px-2 py-1 text-2xs text-primary"
+            >
+              <Hand className="size-3.5 shrink-0" aria-hidden="true" />
+              <span>{t("viewer.panHint")}</span>
+            </div>
+          ) : null}
+
           <div className="flex min-h-0 flex-1 flex-col-reverse sm:flex-row">
             <PageThumbnails
               pages={pages}
@@ -1332,17 +1466,39 @@ export function SourcePanel({ projectId, className, onContentInserted }: SourceP
 
             <div
               ref={viewportRef}
+              data-testid="source-viewport"
+              onPointerEnter={() => {
+                viewerHoverRef.current = true;
+              }}
+              onPointerLeave={() => {
+                viewerHoverRef.current = false;
+              }}
               className="scrollbar-thin relative flex min-w-0 flex-1 overflow-auto bg-muted/30"
             >
               <div
                 ref={contentRef}
-                onPointerDown={handleSelectStart}
-                onPointerMove={handleSelectMove}
-                onPointerUp={handleSelectEnd}
-                onPointerCancel={abortDrag}
+                data-testid="source-canvas"
+                onPointerDown={(event) => {
+                  if (handMode) startPan(event);
+                  else handleSelectStart(event);
+                }}
+                onPointerMove={(event) => {
+                  if (handMode) movePan(event);
+                  else handleSelectMove(event);
+                }}
+                onPointerUp={(event) => {
+                  if (handMode) endPan();
+                  else handleSelectEnd(event);
+                }}
+                onPointerCancel={() => {
+                  if (handMode) endPan();
+                  else abortDrag();
+                }}
                 className={cn(
                   "relative flex h-full min-h-full w-full p-4",
                   selectMode && "cursor-crosshair touch-none",
+                  handMode && "touch-none select-none",
+                  handMode && (panning ? "cursor-grabbing" : "cursor-grab"),
                 )}
               >
                 {imageSrc ? (

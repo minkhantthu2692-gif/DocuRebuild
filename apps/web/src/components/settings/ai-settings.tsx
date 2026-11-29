@@ -87,6 +87,7 @@ const TASK_ORDER: readonly AiTaskId[] = [
   "region_proposals",
   "equation_transcription",
   "table_structure",
+  "assistant_chat",
 ];
 
 const NONE = "__none__";

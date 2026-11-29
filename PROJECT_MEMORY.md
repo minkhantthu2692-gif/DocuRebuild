@@ -4,9 +4,11 @@ This is the durable context file for DocuRebuild. A new AI agent (or a new human
 developer) should be able to read this document and `AGENTS.md`, clone the
 repository, run the checks and continue work without any previous conversation.
 
-Last updated: 2026-11-29 (unreleased workspace Full View and smaller desktop
-payload on top of the published v1.1.4 release from tag `v1.1.4` at commit
-`6d17b57`. v1.1.4 carries OCR cancellation, stale-run recovery and the
+Last updated: 2026-11-29 (v1.1.5 built, smoke-tested, committed and pushed from
+the current tree; it adds the AI Assistant panel, workspace Full View, the
+source-viewer Hand tool and a smaller desktop payload on top of the published
+v1.1.4 release from tag `v1.1.4` at commit `6d17b57`. v1.1.4 remains the latest
+published release and carries OCR cancellation, stale-run recovery and the
 equation-extraction LaTeX normalisation; v1.1.1 remains available with the
 desktop E2E smoke suite verified. Optional tasks evaluated: region proposals
 kept derived with a read-only cross-page review (§10 item 16), provider quota
@@ -131,7 +133,7 @@ Defaults on Windows:
 | Path | Contents |
 | --- | --- |
 | `%LOCALAPPDATA%\DocuRebuild\DocuRebuild\app.db` | Application database (projects, settings, AI connections/routes/usage) |
-| `...\projects\<project_id>\project.db` | Per-project database (pages, assets, OCR, elements, document, revisions, history) |
+| `...\projects\<project_id>\project.db` | Per-project database (pages, assets, OCR, elements, document, revisions, history, assistant chats and cache) |
 | `...\projects\<project_id>\manifest.json` | Project metadata, written atomically |
 | `...\projects\<project_id>\source\` | Immutable imported originals |
 | `...\projects\<project_id>\processed\` | Rendered pages, crops, derived images |
@@ -156,7 +158,9 @@ switch to the desktop app.
 - Application DB: `backend/app/db/` with models for projects, settings, AI
   connections, keys, models, task routes and the metadata-only usage ledger.
 - Project DB: pages, assets, OCR runs/blocks, elements, document, document
-  revisions and activity history.
+  revisions, activity history, assistant sessions/messages and the response
+  cache. The assistant tables are created by project schema migration 12 in
+  `backend/app/db/project_schema.py`; older projects migrate when opened.
 - Alembic migrations in `backend/alembic/versions/`: `0001_initial`,
   `0002_ai_usage`, `0003_ai_byok`. Runs automatically at startup; never edit an
   applied migration.
@@ -182,6 +186,7 @@ switch to the desktop app.
 | Editor and export | Complete | Headings, lists, quotes, code, links, find/replace, tables, figures, inline images, equations, footnotes, headers/footers; Markdown/TXT/DOCX/PDF export |
 | History and backup | Complete | Revisions, restore/compare, activity log with CSV/JSON export, verified zip/drbz backup, additive and selective restore, local vault with retention, opt-in scheduled copies |
 | AI (BYOK) | Complete for the supported scope | Local Ollama + custom OpenAI-compatible + 12 cloud adapters, dynamic models, encrypted keys, rotation/failover, per-task routes, limits/budget, consent, metadata-only usage |
+| AI Assistant chat | Complete in the unreleased tree | Resizable editor panel, project-local sessions/history, BYOK streaming with Stop/Retry/Regenerate/Copy, language preference, six editable prompts, validated attachments, local-first semantic response cache with bounded AI matching and paid-call protection |
 | Desktop distribution | Complete for Windows | Electron + sidecar, token (including API subresource injection), CSP, bundled Tesseract, NSIS installer, data-preserving uninstall, typed-confirmation factory reset |
 | i18n | Complete | English + Burmese, live switching, key parity tests, Unicode-safe |
 | Form controls and dialogs | Complete | Shared native `Checkbox`/`Switch`/`Radio` primitives, one owner per open dialog, in-place image previews |
@@ -260,8 +265,8 @@ see section 11).
 - Keys are write-only: encrypted with Fernet in `secrets/ai_keys.enc`, returned
   only as metadata, never logged, exported or written to the database.
 - Task routes: `ocr_cleanup`, `region_proposals`, `equation_transcription`,
-  `table_structure` and `default`, each with an optional fallback, temperature,
-  timeout and 24-hour request limit.
+  `table_structure`, `assistant_chat` and `default`, each with an optional
+  fallback, temperature, timeout and 24-hour request limit.
 - Rotation strategies: `priority`, `failover`, `round_robin`, `least_recent`,
   `least_usage`. Disabled/failed/cooling keys are skipped; `max_attempts` bounds
   requests; 429 triggers a cooldown; 401/403 fails the key.
@@ -271,6 +276,24 @@ see section 11).
 - Usage ledger stores metadata only (provider, model, task, tokens, reported
   cost, outcome, timestamps). Prompts, images, crops, replies and document text
   are never stored there.
+- **Assistant chat** (`backend/app/services/assistant.py`,
+  `/api/projects/{id}/assistant/...`) is independent of the OCR dialog. Chats
+  and messages live in the project DB; the active session, panel width and
+  language preference are remembered in local storage. Streaming is reused from
+  the provider adapters through `ai_router.stream_complete`, so rotation, paid
+  approval, limits and the usage ledger still apply. A model chosen in the panel
+  is used as an explicit connection/model override for that request.
+- **Response cache** identity is the normalised question, the effective reply
+  language (an explicit request overrides the preference), the selected
+  `connection:model`, an attachment/document text hash, and the last four prior
+  turns. Local tf-idf cosine over words and script bigrams matches first
+  (threshold 0.72). Only for a 0.35-0.72 uncertain band, and only when smart
+  matching is enabled, up to five candidate questions (never saved answers) may
+  be sent to the configured model with a confidence floor of 0.8; failure is a
+  normal cache miss. Paid connections skip that hidden call entirely. Entries
+  expire after 30 days, cap at 200 per project, are stored as labelled assistant
+  messages, and can be cleared manually. `Retry with real AI` and Regenerate
+  bypass the cache.
 
 ## 9. Configuration
 
@@ -421,8 +444,8 @@ AI credentials are configured in the application, not in environment files.
 ## 11. Verification commands and current results
 
 ```powershell
-backend/.venv/Scripts/python -m pytest backend/tests -q   # 476 passed
-npm run test:web                                          # 372 tests / 61 files
+backend/.venv/Scripts/python -m pytest backend/tests -q   # 490 passed
+npm run test:web                                          # 389 tests / 66 files
 npm run typecheck                                         # clean
 npm run lint                                              # clean
 npm run build                                             # production build
@@ -436,10 +459,24 @@ edit/save/reopen → export → backup/restore → clean shutdown, and exits non
 on failure with a JSON report (`docs/smoke/desktop-smoke.json`, ignored). It
 requires Node 22+ (global `WebSocket`). The 1.1.4 packaged `win-unpacked` build
 passed 12/12 steps in 15 s on 28 November 2026; the installer was built but was
-not installed or published in this task. A fresh Full View build from the
-unreleased tree also passed 12/12 in 15 s on 29 November 2026
+not installed or published in this task. The 1.1.5 packaged build passed 12/12
+steps in 14 s on 29 November 2026, and the installer was built. A fresh Full View
+build from the 1.1.4 tree also passed 12/12 in 15 s on 29 November 2026
 (`dist/desktop-installer-fullview/win-unpacked`); that smoke does not exercise
 Full View itself.
+
+The assistant-tree packaged build was rebuilt on 29 November 2026
+(`dist/desktop-installer/win-unpacked`). Its smoke initially refused to start
+while a user-installed DocuRebuild instance was open (shared profile lock), so
+the same packaged build was copied to `dist/desktop-assistant-smoke` with only
+`DATA_FOLDER` changed for an isolated profile. That copy passed 12/12 steps in
+17 s. A live CDP check on the copy opened a real project, clicked the toolbar
+button, confirmed the assistant panel and composer, called
+`GET /api/projects/{id}/assistant/sessions` with the preload token (HTTP 200),
+listed all six prompts and inserted one into the composer. The check did not
+exercise a live provider stream because no AI model is configured in the
+disposable profile; streaming, cache matching and language precedence are
+covered by the backend and web tests.
 
 Installed-build QA (1.0.0, Windows 11 x64, N100/16 GB) is recorded in
 `docs/archive/PROJECT_COMPLETION_REPORT.md`: install/uninstall/reinstall with data retention,
@@ -472,6 +509,10 @@ secret scan.
   → edit/save/reopen → export (MD/TXT/DOCX/PDF) → backup/restore → clean shutdown
   with sidecar stop verification. Uses disposable profiles, deterministic CDP-driven
   steps, JSON report at `docs/smoke/desktop-smoke.json`.
+- The assistant response cache is lexical plus a bounded optional AI
+  comparison, not a trained embedding index; a paraphrase with very different
+  wording can miss and make a normal provider request. The cache is per project
+  and per model, so switching models does not reuse another model's answer.
 - Keyboard-only and screen-reader testing remain open.
 - One low-severity KaTeX advisory (prototype pollution through `trust`) is
   accepted: the app renders only user-authored equations with `trust: false`.
@@ -493,22 +534,21 @@ secret scan.
 
 ## 13. Release state
 
-- Version 1.1.4 everywhere. The OCR cancellation change, version bump, build and
-  docs are published as the
-  [v1.1.4 GitHub release](https://github.com/minkhantthu2692-gif/DocuRebuild/releases/tag/v1.1.4)
-  from tag `v1.1.4` at commit `6d17b57`. License AGPL-3.0-or-later.
+- Version 1.1.5 everywhere (root, web, desktop, design-tokens, shared-types,
+  `backend/app/__init__.py` and `backend/pyproject.toml`). The build is committed
+  and pushed on `main`; it is **not published**. License AGPL-3.0-or-later.
 - `main` contains the four `02_SHOULD_HAVE` commits, the quick-win audit, the
   optional evaluations, the read-only cross-page region review, the verified
   locale trimming, the equation-extraction LaTeX normalisation and OCR
-  cancellation/stale-run recovery on top of v1.1.1. The unreleased tree adds
-  workspace Full View and a smaller desktop payload. Current suite: 476 backend /
-  372 web tests; typecheck, lint and production build clean. A fresh local
-  installer from this tree is
-  `dist/desktop-installer-fullview/DocuRebuild-1.1.4-setup.exe` (201,237,512
-  bytes / 191.92 MiB, SHA-256
-  `02F2A62DDD2685270EBD58FD97C210D2E5C05D86FC2A976A99ECCBD7B0810596`), with a
-  12/12 packaged smoke pass in 15 s; it is not published.
-- The published 1.1.4 installer is
+  cancellation/stale-run recovery on top of v1.1.1. 1.1.5 adds the AI Assistant
+  panel/response cache, workspace Full View, the source-viewer Hand tool and the
+  smaller desktop payload. Current suite: 490 backend / 389 web tests in 66
+  files; typecheck, lint and production build clean. The 1.1.5 packaged build
+  passed all 12 smoke steps in 14 s and reported version 1.1.5. Installer:
+  `dist/desktop-installer/DocuRebuild-1.1.5-setup.exe`, 201,285,112 bytes
+  (191.96 MiB), SHA-256
+  `E62D264750D30DDC88C6E8782E93882ECD33808D23133AA357613B129317AEF5`.
+- The latest published installer is 1.1.4:
   <https://github.com/minkhantthu2692-gif/DocuRebuild/releases/download/v1.1.4/DocuRebuild-1.1.4-setup.exe>,
   205,449,910 bytes (195.93 MB), SHA-256
   `38F29388F64DF555BF9C46DBDBC094CE2868FE4DE84BE619B212FD9837758DD6`. The
@@ -540,6 +580,11 @@ secret scan.
   accessibility audit, a large-document performance/cancellation drill
   (`docs/performance.md`), and the automated desktop E2E smoke suite
   (`npm run smoke:desktop`). No schema migration.
+- 1.1.5 (built, not published) adds the local-first AI Assistant panel and
+  response cache, workspace Full View, the source-viewer Hand tool, the smaller
+  desktop payload and the assistant model-picker fix. Project schema migration
+  12 adds assistant session/message/cache tables; existing projects upgrade
+  automatically.
 - 1.1.4 (published) adds OCR cancellation from the OCR dialog and
   API, stale-run recovery after a crash or quit, an `ocr_interrupted` failure
   code and an `ocr_cancelled` proposal status. No schema migration; upgrading

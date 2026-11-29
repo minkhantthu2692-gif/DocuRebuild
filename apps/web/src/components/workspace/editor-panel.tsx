@@ -29,6 +29,7 @@ import {
   Redo2,
   Search,
   Sigma,
+  Sparkles,
   SquareFunction,
   Strikethrough,
   Subscript,
@@ -115,6 +116,7 @@ import { ocrReconstructionContent } from "@/lib/ocr-reconstruction";
 import { tableInsertionContent } from "@/lib/table-insertion";
 import { countCharacters, countWords } from "@/lib/text";
 import { cn } from "@/lib/utils";
+import { useAssistantPanel } from "./assistant-context";
 import { DocumentLayoutDialog } from "./document-layout-dialog";
 import { EditorTableMenu } from "./editor-table-menu";
 import { FontLibraryDialog } from "./font-library-dialog";
@@ -182,6 +184,7 @@ export function EditorPanel({ projectId, className }: EditorPanelProps) {
   const { t, i18n } = useTranslation("workspace");
   const { t: tCommon } = useTranslation("common");
   const locale = resolveLocale(i18n.resolvedLanguage);
+  const { open: assistantOpen, toggle: toggleAssistant } = useAssistantPanel();
 
   const documentQuery = useDocument(projectId);
   const settingsQuery = useAppSettings();
@@ -724,6 +727,9 @@ export function EditorPanel({ projectId, className }: EditorPanelProps) {
 
   useEffect(() => {
     const handleFindKeyDown = (event: KeyboardEvent) => {
+      if ((event.target as HTMLElement | null)?.closest('[data-testid="assistant-panel"]')) {
+        return;
+      }
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f") {
         event.preventDefault();
         if (findOpen) findInputRef.current?.focus();
@@ -736,6 +742,9 @@ export function EditorPanel({ projectId, className }: EditorPanelProps) {
 
   useEffect(() => {
     const handleLinkKeyDown = (event: KeyboardEvent) => {
+      if ((event.target as HTMLElement | null)?.closest('[data-testid="assistant-panel"]')) {
+        return;
+      }
       if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "k") return;
       // Never reopen (and reset) the dialog while it is already being edited.
       if (linkOpen || !editor?.isEditable) return;
@@ -1245,6 +1254,19 @@ export function EditorPanel({ projectId, className }: EditorPanelProps) {
           active={findOpen}
           disabled={!editor}
           onClick={() => (findOpen ? closeFind() : openFind())}
+        />
+
+        <Separator orientation="vertical" className="mx-1 h-5" />
+
+        <ToolbarButton
+          label={
+            assistantOpen
+              ? t("editor.assistant.close")
+              : t("editor.assistant.open")
+          }
+          icon={Sparkles}
+          active={assistantOpen}
+          onClick={toggleAssistant}
         />
       </div>
 

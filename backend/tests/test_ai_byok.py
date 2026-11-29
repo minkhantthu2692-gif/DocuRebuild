@@ -37,6 +37,7 @@ class _StubState:
             },
         ]
         self.chat_reply = "Cleaned text"
+        self.chat_stream_parts = ["Hello", " world"]
         self.vision_reply = json.dumps(
             {
                 "regions": [
@@ -137,7 +138,28 @@ def stub_ai():
                 message.get("content"), list
             )
             content = state.vision_reply if is_vision else state.chat_reply
-            if self.path == "/v1/chat/completions":
+            if self.path == "/v1/chat/completions" and payload.get("stream"):
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.end_headers()
+                for part in state.chat_stream_parts:
+                    chunk = {"choices": [{"delta": {"content": part}}]}
+                    self.wfile.write(
+                        f"data: {json.dumps(chunk)}\n\n".encode("utf-8")
+                    )
+                    self.wfile.flush()
+                usage = {
+                    "choices": [],
+                    "usage": {
+                        "prompt_tokens": 10,
+                        "completion_tokens": 20,
+                        "total_tokens": 30,
+                    },
+                }
+                self.wfile.write(f"data: {json.dumps(usage)}\n\n".encode("utf-8"))
+                self.wfile.write(b"data: [DONE]\n\n")
+                self.wfile.flush()
+            elif self.path == "/v1/chat/completions":
                 _respond(
                     self,
                     200,

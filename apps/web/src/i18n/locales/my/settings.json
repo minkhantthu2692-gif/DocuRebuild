@@ -342,7 +342,8 @@
       "ocr_cleanup": "OCR စာသား ပြုပြင်ခြင်း",
       "region_proposals": "နေရာပြ အဆိုပြုချက်များ",
       "equation_transcription": "ညီမျှခြင်း ကူးယူခြင်း",
-      "table_structure": "ဇယား ဖတ်ခြင်း"
+      "table_structure": "ဇယား ဖတ်ခြင်း",
+      "assistant_chat": "AI အထောက်အကူ စကားပြောခြင်း"
     },
     "history": {
       "title": "AI အသုံးပြုမှု မှတ်တမ်း",

@@ -237,6 +237,58 @@ PROJECT_MIGRATIONS: list[tuple[int, str]] = [
         );
         """,
     ),
+    (
+        12,
+        """
+        CREATE TABLE IF NOT EXISTS assistant_sessions (
+            id TEXT PRIMARY KEY,
+            title TEXT NOT NULL DEFAULT '',
+            language TEXT NOT NULL DEFAULT 'en',
+            connection_id TEXT NOT NULL DEFAULT '',
+            model_id TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_assistant_sessions_updated
+            ON assistant_sessions(updated_at DESC);
+
+        CREATE TABLE IF NOT EXISTS assistant_messages (
+            id TEXT PRIMARY KEY,
+            session_id TEXT NOT NULL
+                REFERENCES assistant_sessions(id) ON DELETE CASCADE,
+            role TEXT NOT NULL,
+            content TEXT NOT NULL DEFAULT '',
+            provider TEXT,
+            model TEXT,
+            cached INTEGER NOT NULL DEFAULT 0,
+            cache_id TEXT,
+            attachments TEXT NOT NULL DEFAULT '[]',
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_assistant_messages_session
+            ON assistant_messages(session_id, created_at);
+
+        CREATE TABLE IF NOT EXISTS assistant_cache (
+            id TEXT PRIMARY KEY,
+            question TEXT NOT NULL,
+            normalized TEXT NOT NULL,
+            context_key TEXT NOT NULL DEFAULT '',
+            language TEXT NOT NULL DEFAULT 'en',
+            attachment_key TEXT NOT NULL DEFAULT '',
+            model_key TEXT NOT NULL DEFAULT '',
+            response TEXT NOT NULL,
+            provider TEXT,
+            model TEXT,
+            created_at TEXT NOT NULL,
+            last_used_at TEXT NOT NULL,
+            hits INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE INDEX IF NOT EXISTS idx_assistant_cache_identity
+            ON assistant_cache(language, model_key, attachment_key, context_key);
+        CREATE INDEX IF NOT EXISTS idx_assistant_cache_last_used
+            ON assistant_cache(last_used_at DESC);
+        """,
+    ),
 ]
 
 

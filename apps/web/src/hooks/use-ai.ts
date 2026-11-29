@@ -121,6 +121,26 @@ export function useAiModels(
   });
 }
 
+/// Models across every connection, for surfaces that let the user pick any
+/// configured text model (the assistant panel). `useAiModels(null, ...)` stays
+/// disabled so a caller that has not selected a connection does not fetch the
+/// whole catalogue by accident.
+export function useAllAiModels(
+  params: {
+    query?: string;
+    capability?: "text" | "vision";
+    favoritesOnly?: boolean;
+    availableOnly?: boolean;
+  } = {},
+) {
+  return useQuery<AiModel[]>({
+    queryKey: ["ai", "models", "all", params],
+    queryFn: () => api.listAiModels(null, params),
+    staleTime: 15_000,
+    retry: 1,
+  });
+}
+
 export function useAiRoutes() {
   return useQuery<AiRoutesResponse>({
     queryKey: ["ai", "routes"],

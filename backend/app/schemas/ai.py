@@ -26,7 +26,11 @@ AiConnectionStatus = Literal[
 AiKeyStatus = Literal["ready", "disabled", "auth_failed", "rate_limited", "error"]
 AiTaskCapability = Literal["text", "vision"]
 AiUsageTask = Literal[
-    "ocr_cleanup", "region_proposals", "equation_transcription", "table_structure"
+    "ocr_cleanup",
+    "region_proposals",
+    "equation_transcription",
+    "table_structure",
+    "assistant_chat",
 ]
 AiSuggestionStatus = Literal["pending", "accepted", "rejected"]
 AiUsageOutcome = Literal["success", "error"]

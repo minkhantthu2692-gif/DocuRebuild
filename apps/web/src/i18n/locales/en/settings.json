@@ -342,7 +342,8 @@
       "ocr_cleanup": "OCR text cleanup",
       "region_proposals": "Region proposals",
       "equation_transcription": "Equation transcription",
-      "table_structure": "Table reading"
+      "table_structure": "Table reading",
+      "assistant_chat": "AI assistant chat"
     },
     "history": {
       "title": "AI usage history",

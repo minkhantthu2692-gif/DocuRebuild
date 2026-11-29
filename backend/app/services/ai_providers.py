@@ -13,6 +13,7 @@ import json
 import logging
 import socket
 import time
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Any, Literal
 from urllib import error as urllib_error
@@ -196,6 +197,34 @@ class ProviderReply:
     input_tokens: int | None = None
     output_tokens: int | None = None
     total_tokens: int | None = None
+
+
+@dataclass
+class StreamChunk:
+    """One delta from a streamed reply, plus usage when the provider reports it."""
+
+    text: str = ""
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+    total_tokens: int | None = None
+
+
+def _history_messages(history: list[dict[str, str]] | None) -> list[dict[str, str]]:
+    """Return only well-formed prior turns; a malformed row is dropped."""
+    messages: list[dict[str, str]] = []
+    for item in history or []:
+        role = item.get("role")
+        content = item.get("content")
+        if role not in {"user", "assistant"} or not isinstance(content, str) or not content:
+            continue
+        # Anthropic and Gemini expect alternating turns. Two consecutive user
+        # messages can happen after a failed turn, so merge rather than send a
+        # shape some providers reject.
+        if messages and messages[-1]["role"] == role:
+            messages[-1]["content"] = f"{messages[-1]['content']}\n\n{content}"
+        else:
+            messages.append({"role": role, "content": content})
+    return messages
 
 
 @dataclass
@@ -759,6 +788,7 @@ def _ollama_chat(
     temperature: float,
     timeout: float,
     json_mode: bool,
+    history: list[dict[str, str]] | None = None,
 ) -> ProviderReply:
     message: dict[str, Any] = {"role": "user", "content": user_text}
     if image_b64:
@@ -767,6 +797,7 @@ def _ollama_chat(
         "model": model,
         "messages": [
             {"role": "system", "content": system_prompt},
+            *_history_messages(history),
             message,
         ],
         "stream": False,
@@ -810,6 +841,7 @@ def _openai_chat(
     temperature: float,
     timeout: float,
     json_mode: bool,
+    history: list[dict[str, str]] | None = None,
 ) -> ProviderReply:
     if image_b64:
         user_content: Any = [
@@ -825,6 +857,7 @@ def _openai_chat(
         "model": model,
         "messages": [
             {"role": "system", "content": system_prompt},
+            *_history_messages(history),
             {"role": "user", "content": user_content},
         ],
         "temperature": temperature,
@@ -861,6 +894,7 @@ def _anthropic_chat(
     temperature: float,
     timeout: float,
     json_mode: bool,
+    history: list[dict[str, str]] | None = None,
 ) -> ProviderReply:
     content: list[dict[str, Any]] = []
     if image_b64:
@@ -880,7 +914,7 @@ def _anthropic_chat(
         "max_tokens": 8192,
         "temperature": temperature,
         "system": system_prompt,
-        "messages": [{"role": "user", "content": content}],
+        "messages": [*_history_messages(history), {"role": "user", "content": content}],
     }
     _status, body = _request_json(
         f"{base_url}/messages",
@@ -923,6 +957,7 @@ def _gemini_chat(
     temperature: float,
     timeout: float,
     json_mode: bool,
+    history: list[dict[str, str]] | None = None,
 ) -> ProviderReply:
     model_id = model[len("models/") :] if model.startswith("models/") else model
     parts: list[dict[str, Any]] = [{"text": user_text}]
@@ -938,9 +973,16 @@ def _gemini_chat(
     generation_config: dict[str, Any] = {"temperature": temperature}
     if json_mode:
         generation_config["responseMimeType"] = "application/json"
+    prior: list[dict[str, Any]] = [
+        {
+            "role": "model" if item["role"] == "assistant" else "user",
+            "parts": [{"text": item["content"]}],
+        }
+        for item in _history_messages(history)
+    ]
     payload = {
         "systemInstruction": {"parts": [{"text": system_prompt}]},
-        "contents": [{"role": "user", "parts": parts}],
+        "contents": [*prior, {"role": "user", "parts": parts}],
         "generationConfig": generation_config,
     }
     _status, body = _request_json(
@@ -988,6 +1030,7 @@ def complete(
     temperature: float = 0.0,
     timeout: float = DEFAULT_TIMEOUT,
     json_mode: bool = False,
+    history: list[dict[str, str]] | None = None,
 ) -> ProviderReply:
     """Run one text or vision generation through the selected adapter."""
     spec = get_provider(provider_id)
@@ -1010,6 +1053,7 @@ def complete(
             temperature,
             timeout,
             json_mode,
+            history,
         )
     elif spec.kind == "anthropic":
         reply = _anthropic_chat(
@@ -1022,6 +1066,7 @@ def complete(
             temperature,
             timeout,
             json_mode,
+            history,
         )
     elif spec.kind == "gemini":
         reply = _gemini_chat(
@@ -1034,6 +1079,7 @@ def complete(
             temperature,
             timeout,
             json_mode,
+            history,
         )
     else:
         reply = _openai_chat(
@@ -1047,6 +1093,7 @@ def complete(
             temperature,
             timeout,
             json_mode,
+            history,
         )
     logger.debug(
         "AI request completed provider=%s model=%s duration_ms=%d",
@@ -1055,3 +1102,340 @@ def complete(
         int((time.monotonic() - started) * 1000),
     )
     return reply
+
+# ---------------------------------------------------------------------------
+# Streaming
+# ---------------------------------------------------------------------------
+
+
+def _open_stream(
+    url: str,
+    *,
+    headers: dict[str, str],
+    payload: dict[str, Any],
+    timeout: float,
+):
+    """Open a streaming POST request without following redirects."""
+    request_headers = {
+        "Accept": "text/event-stream",
+        "Content-Type": "application/json",
+        "User-Agent": USER_AGENT,
+        **headers,
+    }
+    request = urllib_request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers=request_headers,
+        method="POST",
+    )
+    try:
+        return _OPENER.open(request, timeout=timeout)
+    except urllib_error.HTTPError as exc:
+        raise _error_for_http(exc.code, exc.headers) from exc
+    except (TimeoutError, socket.timeout) as exc:
+        raise ProviderError(
+            "ai_timeout", "The provider did not answer in time.", category="network"
+        ) from exc
+    except urllib_error.URLError as exc:
+        if isinstance(exc.reason, (TimeoutError, socket.timeout)):
+            raise ProviderError(
+                "ai_timeout", "The provider did not answer in time.", category="network"
+            ) from exc
+        raise ProviderError(
+            "ai_unreachable", "The provider could not be reached.", category="network"
+        ) from exc
+    except (OSError, ValueError) as exc:
+        raise ProviderError(
+            "ai_unreachable", "The provider could not be reached.", category="network"
+        ) from exc
+
+
+def _stream_lines(response) -> Iterator[str]:
+    """Yield decoded lines with a cumulative size cap and a transport error type."""
+    total = 0
+    try:
+        for raw in response:
+            total += len(raw)
+            if total > MAX_RESPONSE_BYTES:
+                raise ProviderError(
+                    "ai_invalid_response",
+                    "The provider returned more data than this app accepts.",
+                )
+            yield raw.decode("utf-8", "replace")
+    except ProviderError:
+        raise
+    except (TimeoutError, socket.timeout) as exc:
+        raise ProviderError(
+            "ai_stream_interrupted",
+            "The provider stopped responding during the reply.",
+            category="network",
+        ) from exc
+    except (OSError, ValueError) as exc:
+        raise ProviderError(
+            "ai_stream_interrupted",
+            "The connection to the provider was interrupted.",
+            category="network",
+        ) from exc
+
+
+def _sse_data(lines: Iterator[str]) -> Iterator[Any]:
+    """Parse server-sent events and yield each JSON payload; bad frames are skipped."""
+    for line in lines:
+        stripped = line.strip()
+        if not stripped.startswith("data:"):
+            continue
+        data = stripped[len("data:") :].strip()
+        if data == "[DONE]":
+            return
+        if not data:
+            continue
+        try:
+            yield json.loads(data)
+        except json.JSONDecodeError:
+            continue
+
+
+def _int_or_none(value: Any) -> int | None:
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def _openai_stream(
+    spec: ProviderSpec,
+    base_url: str,
+    model: str,
+    system_prompt: str,
+    user_text: str,
+    api_key: str | None,
+    temperature: float,
+    timeout: float,
+    history: list[dict[str, str]] | None,
+) -> Iterator[StreamChunk]:
+    payload = {
+        "model": model,
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            *_history_messages(history),
+            {"role": "user", "content": user_text},
+        ],
+        "temperature": temperature,
+        "stream": True,
+    }
+    with _open_stream(
+        f"{base_url}{OPENAI_CHAT_SUFFIX}",
+        headers=_auth_headers(spec, api_key),
+        payload=payload,
+        timeout=timeout,
+    ) as response:
+        for body in _sse_data(_stream_lines(response)):
+            if not isinstance(body, dict):
+                continue
+            usage = body.get("usage")
+            if isinstance(usage, dict):
+                input_tokens, output_tokens, total_tokens = _usage_from_openai(body)
+                if input_tokens is not None or output_tokens is not None:
+                    yield StreamChunk(
+                        input_tokens=input_tokens,
+                        output_tokens=output_tokens,
+                        total_tokens=total_tokens,
+                    )
+            choices = body.get("choices")
+            first = choices[0] if isinstance(choices, list) and choices else None
+            delta = first.get("delta") if isinstance(first, dict) else None
+            content = delta.get("content") if isinstance(delta, dict) else None
+            if isinstance(content, str) and content:
+                yield StreamChunk(text=content)
+
+
+def _ollama_stream(
+    base_url: str,
+    model: str,
+    system_prompt: str,
+    user_text: str,
+    api_key: str | None,
+    temperature: float,
+    timeout: float,
+    history: list[dict[str, str]] | None,
+) -> Iterator[StreamChunk]:
+    payload = {
+        "model": model,
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            *_history_messages(history),
+            {"role": "user", "content": user_text},
+        ],
+        "stream": True,
+        "options": {"temperature": temperature},
+    }
+    with _open_stream(
+        f"{base_url}/api/chat",
+        headers=_auth_headers(get_provider("ollama"), api_key),
+        payload=payload,
+        timeout=timeout,
+    ) as response:
+        for line in _stream_lines(response):
+            stripped = line.strip()
+            if not stripped:
+                continue
+            try:
+                body = json.loads(stripped)
+            except json.JSONDecodeError:
+                continue
+            if not isinstance(body, dict):
+                continue
+            message = body.get("message")
+            content = message.get("content") if isinstance(message, dict) else None
+            if isinstance(content, str) and content:
+                yield StreamChunk(text=content)
+            if body.get("done") is True:
+                yield StreamChunk(
+                    input_tokens=_int_or_none(body.get("prompt_eval_count")),
+                    output_tokens=_int_or_none(body.get("eval_count")),
+                )
+
+
+def _anthropic_stream(
+    base_url: str,
+    model: str,
+    system_prompt: str,
+    user_text: str,
+    api_key: str | None,
+    temperature: float,
+    timeout: float,
+    history: list[dict[str, str]] | None,
+) -> Iterator[StreamChunk]:
+    payload = {
+        "model": model,
+        "max_tokens": 8192,
+        "temperature": temperature,
+        "system": system_prompt,
+        "messages": [
+            *_history_messages(history),
+            {"role": "user", "content": [{"type": "text", "text": user_text}]},
+        ],
+        "stream": True,
+    }
+    with _open_stream(
+        f"{base_url}/messages",
+        headers=_auth_headers(get_provider("anthropic"), api_key),
+        payload=payload,
+        timeout=timeout,
+    ) as response:
+        for body in _sse_data(_stream_lines(response)):
+            if not isinstance(body, dict):
+                continue
+            kind = body.get("type")
+            if kind == "content_block_delta":
+                delta = body.get("delta")
+                text = delta.get("text") if isinstance(delta, dict) else None
+                if isinstance(text, str) and text:
+                    yield StreamChunk(text=text)
+            elif kind == "message_start":
+                message = body.get("message")
+                usage = message.get("usage") if isinstance(message, dict) else None
+                if isinstance(usage, dict):
+                    yield StreamChunk(
+                        input_tokens=_int_or_none(usage.get("input_tokens")),
+                        output_tokens=_int_or_none(usage.get("output_tokens")),
+                    )
+            elif kind == "message_delta":
+                usage = body.get("usage")
+                if isinstance(usage, dict):
+                    yield StreamChunk(
+                        output_tokens=_int_or_none(usage.get("output_tokens"))
+                    )
+
+
+def _gemini_stream(
+    base_url: str,
+    model: str,
+    system_prompt: str,
+    user_text: str,
+    api_key: str | None,
+    temperature: float,
+    timeout: float,
+    history: list[dict[str, str]] | None,
+) -> Iterator[StreamChunk]:
+    model_id = model[len("models/") :] if model.startswith("models/") else model
+    prior = [
+        {
+            "role": "model" if item["role"] == "assistant" else "user",
+            "parts": [{"text": item["content"]}],
+        }
+        for item in _history_messages(history)
+    ]
+    payload = {
+        "systemInstruction": {"parts": [{"text": system_prompt}]},
+        "contents": [*prior, {"role": "user", "parts": [{"text": user_text}]}],
+        "generationConfig": {"temperature": temperature},
+    }
+    with _open_stream(
+        f"{base_url}/models/{urllib_parse.quote(model_id, safe='')}:streamGenerateContent?alt=sse",
+        headers=_auth_headers(get_provider("gemini"), api_key),
+        payload=payload,
+        timeout=timeout,
+    ) as response:
+        for body in _sse_data(_stream_lines(response)):
+            if not isinstance(body, dict):
+                continue
+            usage = body.get("usageMetadata")
+            if isinstance(usage, dict):
+                yield StreamChunk(
+                    input_tokens=_int_or_none(usage.get("promptTokenCount")),
+                    output_tokens=_int_or_none(usage.get("candidatesTokenCount")),
+                    total_tokens=_int_or_none(usage.get("totalTokenCount")),
+                )
+            candidates = body.get("candidates")
+            first = candidates[0] if isinstance(candidates, list) and candidates else None
+            content = first.get("content") if isinstance(first, dict) else None
+            parts = content.get("parts") if isinstance(content, dict) else None
+            if not isinstance(parts, list):
+                continue
+            text = "".join(
+                part["text"]
+                for part in parts
+                if isinstance(part, dict) and isinstance(part.get("text"), str)
+            )
+            if text:
+                yield StreamChunk(text=text)
+
+
+def stream(
+    provider_id: str,
+    *,
+    base_url: str,
+    model: str,
+    system_prompt: str,
+    user_text: str,
+    api_key: str | None,
+    temperature: float = 0.0,
+    timeout: float = DEFAULT_TIMEOUT,
+    history: list[dict[str, str]] | None = None,
+) -> Iterator[StreamChunk]:
+    """Stream one text reply through the selected adapter.
+
+    Providers that genuinely cannot stream raise a typed error instead of being
+    silently downgraded to one blocking response.
+    """
+    spec = get_provider(provider_id)
+    model = model.strip()
+    if not model:
+        raise ProviderError(
+            "ai_model_required",
+            "Choose a model for this task before using AI assistance.",
+            category="config",
+        )
+    if spec.kind == "ollama":
+        return _ollama_stream(
+            base_url, model, system_prompt, user_text, api_key, temperature, timeout, history
+        )
+    if spec.kind == "anthropic":
+        return _anthropic_stream(
+            base_url, model, system_prompt, user_text, api_key, temperature, timeout, history
+        )
+    if spec.kind == "gemini":
+        return _gemini_stream(
+            base_url, model, system_prompt, user_text, api_key, temperature, timeout, history
+        )
+    return _openai_stream(
+        spec, base_url, model, system_prompt, user_text, api_key, temperature, timeout, history
+    )

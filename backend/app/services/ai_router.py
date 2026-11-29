@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 import time
+from collections.abc import Iterator
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, NamedTuple
 
@@ -203,7 +204,26 @@ def _ordered_keys(
     return [(key, ai_store.resolve_key_secret(key) or "") for key in eligible]
 
 
-def _candidates(session: Session, task: str) -> list[_Candidate]:
+def _candidates(
+    session: Session, task: str, override: tuple[str, str] | None = None
+) -> list[_Candidate]:
+    if override is not None:
+        connection_id, model_id = override
+        connection = session.get(AiConnection, connection_id)
+        if connection is None:
+            raise AppError(404, "ai_connection_not_found", "AI connection not found.")
+        route = ai_store.effective_route(session, task)
+        if route is None:
+            # A user-selected model may be used before any task route exists.
+            # Scalar routing settings fall back to the documented defaults.
+            from types import SimpleNamespace
+
+            route = SimpleNamespace(
+                temperature=0.3,
+                timeout_seconds=120,
+                request_limit=0,
+            )
+        return [_Candidate(connection, model_id, route)]
     route = ai_store.effective_route(session, task)
     if route is None:
         spec = ai_store.TASK_BY_ID.get(task)
@@ -415,6 +435,8 @@ def complete(
     temperature: float | None = None,
     json_mode: bool = False,
     validator: Callable[[str], Any] | None = None,
+    connection_id: str | None = None,
+    model_id: str | None = None,
 ) -> RoutedReply:
     """Run one text or vision request through the configured task route."""
     ai_store.task_spec(task)
@@ -429,7 +451,10 @@ def complete(
             "The monthly AI spending limit has been reached. Raise the limit in AI settings to continue.",
         )
 
-    candidates = _candidates(session, task)
+    override = (
+        (connection_id, model_id) if connection_id and model_id else None
+    )
+    candidates = _candidates(session, task, override)
     saw_rate_limit = False
     retry_after: int | None = None
     last_error: ai_providers.ProviderError | None = None
@@ -684,3 +709,285 @@ def task_status(session: Session) -> dict[str, Any]:
             "warnings": route.get("warnings", []),
         }
     return result
+
+def stream_complete(
+    session: Session,
+    task: str,
+    *,
+    system_prompt: str,
+    user_text: str,
+    history: list[dict[str, str]] | None = None,
+    connection_id: str | None = None,
+    model_id: str | None = None,
+    project_id: str | None = None,
+    confirm_paid: bool = False,
+    temperature: float | None = None,
+) -> Iterator[dict[str, Any]]:
+    """Stream one text reply through the configured route.
+
+    Yields ``meta`` once before the first delta, then ``delta`` events, then a
+    final ``done`` event carrying the usage that was recorded. Routing, key
+    rotation, limits, paid confirmation and the metadata-only ledger behave like
+    :func:`complete`. A failure after the first token is reported rather than
+    retried, because the user already saw part of the answer.
+    """
+    ai_store.task_spec(task)
+    preferences = ai_store.get_preferences(session)
+    ai_usage.ensure_within_limit(session, preferences.daily_request_limit)
+    if preferences.monthly_budget_usd is not None and ai_usage.monthly_cost(
+        session
+    ) >= preferences.monthly_budget_usd:
+        raise AppError(
+            409,
+            "ai_budget_exceeded",
+            "The monthly AI spending limit has been reached. Raise the limit in AI settings to continue.",
+        )
+
+    override = (
+        (connection_id, model_id)
+        if connection_id and model_id
+        else None
+    )
+    candidates = _candidates(session, task, override)
+    saw_rate_limit = False
+    retry_after: int | None = None
+    last_error: ai_providers.ProviderError | None = None
+    paid_refused = False
+    attempted = False
+    limit_blocked = False
+    capability_blocked = False
+
+    for candidate in candidates:
+        connection = candidate.connection
+        if not connection.enabled:
+            continue
+        try:
+            _check_capability(session, connection, candidate.model_id, task)
+        except AppError:
+            capability_blocked = True
+            continue
+        if not _check_limits(
+            session,
+            connection=connection,
+            route=candidate.route,
+            task=task,
+            preferences=preferences,
+        ):
+            limit_blocked = True
+            continue
+        if connection.cost_class == "paid" and not confirm_paid:
+            paid_refused = True
+            continue
+
+        keys: list[tuple[AiConnectionKey | None, str]] = _ordered_keys(session, connection)
+        spec = ai_providers.PROVIDER_BY_ID.get(connection.provider)
+        if not keys:
+            all_keys = list(
+                session.execute(
+                    select(AiConnectionKey).where(
+                        AiConnectionKey.connection_id == connection.id
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            if not all_keys and spec is not None and not spec.requires_api_key:
+                keys = [(None, "")]
+            else:
+                cooldowns = [
+                    _as_utc(key.cooldown_until)
+                    for key in all_keys
+                    if _as_utc(key.cooldown_until) is not None
+                    and _as_utc(key.cooldown_until) > _now()
+                ]
+                if cooldowns:
+                    saw_rate_limit = True
+                    seconds = int((min(cooldowns) - _now()).total_seconds())
+                    retry_after = max(retry_after or 0, seconds, 1)
+                continue
+
+        attempts = 0
+        for key, secret in keys:
+            if attempts >= connection.max_attempts:
+                break
+            if (
+                key is not None
+                and key.request_limit > 0
+                and ai_usage.count_attempts(session, key_id=key.id) >= key.request_limit
+            ):
+                continue
+            attempts += 1
+            attempted = True
+            started = time.monotonic()
+            parts: list[str] = []
+            emitted = False
+            input_tokens: int | None = None
+            output_tokens: int | None = None
+            total_tokens: int | None = None
+            try:
+                for chunk in ai_providers.stream(
+                    connection.provider,
+                    base_url=connection.base_url,
+                    model=candidate.model_id,
+                    system_prompt=system_prompt,
+                    user_text=user_text,
+                    history=history,
+                    api_key=secret or None,
+                    temperature=(
+                        temperature
+                        if temperature is not None
+                        else candidate.route.temperature
+                    ),
+                    timeout=float(candidate.route.timeout_seconds),
+                ):
+                    if chunk.input_tokens is not None:
+                        input_tokens = chunk.input_tokens
+                    if chunk.output_tokens is not None:
+                        output_tokens = chunk.output_tokens
+                    if chunk.total_tokens is not None:
+                        total_tokens = chunk.total_tokens
+                    if not chunk.text:
+                        continue
+                    if not emitted:
+                        emitted = True
+                        yield {
+                            "type": "meta",
+                            "provider": connection.provider,
+                            "model": candidate.model_id,
+                            "connection_id": connection.id,
+                            "connection_name": connection.name,
+                            "cost_class": connection.cost_class,
+                        }
+                    parts.append(chunk.text)
+                    yield {"type": "delta", "text": chunk.text}
+            except ai_providers.ProviderError as exc:
+                duration_ms = int((time.monotonic() - started) * 1000)
+                _mark_failure(session, connection, key, candidate.model_id, exc)
+                _record(
+                    session,
+                    task=task,
+                    connection=connection,
+                    key=key,
+                    model_id=candidate.model_id,
+                    outcome="error",
+                    error_code=exc.code,
+                    project_id=project_id,
+                    page_id=None,
+                    block_id=None,
+                    duration_ms=duration_ms,
+                )
+                _commit_usage(session)
+                last_error = exc
+                if exc.category == "rate_limit":
+                    saw_rate_limit = True
+                    retry_after = exc.retry_after_seconds or retry_after
+                retryable = (
+                    exc.category in RETRYABLE_CATEGORIES
+                    or exc.code in RETRYABLE_CODES
+                )
+                # Once any token reached the user, another key would produce a
+                # second, spliced answer, so the failure is surfaced instead.
+                if retryable and not emitted:
+                    continue
+                raise _app_error(exc) from exc
+
+            duration_ms = int((time.monotonic() - started) * 1000)
+            text = "".join(parts)
+            if not text.strip():
+                empty = ai_providers.ProviderError(
+                    "ai_empty_response",
+                    "The configured AI provider returned no text.",
+                )
+                _record(
+                    session,
+                    task=task,
+                    connection=connection,
+                    key=key,
+                    model_id=candidate.model_id,
+                    outcome="error",
+                    error_code=empty.code,
+                    project_id=project_id,
+                    page_id=None,
+                    block_id=None,
+                    duration_ms=duration_ms,
+                )
+                _commit_usage(session)
+                raise AppError(502, empty.code, empty.message)
+
+            cost, cost_source = _estimate_cost(
+                session,
+                connection,
+                candidate.model_id,
+                input_tokens,
+                output_tokens,
+            )
+            _mark_success(session, connection, key, candidate.model_id)
+            _record(
+                session,
+                task=task,
+                connection=connection,
+                key=key,
+                model_id=candidate.model_id,
+                outcome="success",
+                error_code=None,
+                project_id=project_id,
+                page_id=None,
+                block_id=None,
+                input_tokens=input_tokens,
+                output_tokens=output_tokens,
+                total_tokens=total_tokens,
+                estimated_cost_usd=cost,
+                cost_source=cost_source,
+                duration_ms=duration_ms,
+            )
+            _commit_usage(session)
+            yield {
+                "type": "done",
+                "provider": connection.provider,
+                "model": candidate.model_id,
+                "connection_id": connection.id,
+                "connection_name": connection.name,
+                "input_tokens": input_tokens,
+                "output_tokens": output_tokens,
+                "total_tokens": total_tokens,
+                "estimated_cost_usd": cost,
+                "duration_ms": duration_ms,
+            }
+            return
+
+    if paid_refused:
+        raise AppError(
+            409,
+            "ai_paid_confirmation_required",
+            "This AI connection is marked as paid. Confirm the request before it is sent.",
+        )
+    if saw_rate_limit:
+        message = "Every available API key is rate limited right now."
+        if retry_after:
+            message = f"{message} Try again after {retry_after} seconds."
+        raise AppError(429, "ai_rate_limited", message)
+    if last_error is not None:
+        raise _app_error(last_error) from last_error
+    if limit_blocked:
+        raise AppError(
+            429,
+            "ai_connection_limit_reached",
+            "The request or spending limit for every configured AI connection has been reached.",
+        )
+    if capability_blocked:
+        raise AppError(
+            409,
+            "ai_task_model_incompatible",
+            "The configured model cannot handle this task. Choose a compatible model in AI settings.",
+        )
+    if not attempted:
+        raise AppError(
+            409,
+            "ai_no_available_key",
+            "No enabled API key is available for this connection. Add a key or reset its health in AI settings.",
+        )
+    raise AppError(
+        502,
+        "ai_provider_unavailable",
+        "The configured AI provider could not complete the request.",
+    )

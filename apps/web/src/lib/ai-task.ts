@@ -10,6 +10,7 @@ export const AI_TASKS: readonly AiUsageTask[] = [
   "region_proposals",
   "equation_transcription",
   "table_structure",
+  "assistant_chat",
 ];
 
 export function isKnownAiTask(value: string): value is AiUsageTask {

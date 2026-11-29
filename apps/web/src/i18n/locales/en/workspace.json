@@ -52,6 +52,8 @@
     "actual": "Actual size",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
+    "handTool": "Hand tool (drag to pan)",
+    "panHint": "Drag to move the page. Hold Space to pan temporarily; press Esc to exit.",
     "rotateLeft": "Rotate left",
     "rotateRight": "Rotate right",
     "reset": "Reset rotation",
@@ -84,6 +86,10 @@
   },
   "editor": {
     "toolbar": "Editor toolbar",
+    "assistant": {
+      "open": "Open AI Assistant",
+      "close": "Close AI Assistant"
+    },
     "placeholder": "Start typing, or import a page and reconstruct it here.",
     "undo": "Undo",
     "redo": "Redo",
@@ -1052,6 +1058,100 @@
     "elementSuccess": "Repaired the region image from this backup.",
     "elementNothing": "The backup could not supply a usable crop for this region.",
     "elementsTruncated": "Showing the first {{count}} regions. Repair these and inspect the backup again to see more."
+  },
+  "assistant": {
+    "title": "AI Assistant",
+    "subtitle": "Works with your document",
+    "close": "Close AI Assistant",
+    "resize": "Resize AI Assistant panel",
+    "newChat": "New chat",
+    "settings": "Assistant settings",
+    "tabs": {
+      "label": "Assistant views",
+      "chat": "Chat",
+      "history": "History",
+      "prompts": "Prompts"
+    },
+    "emptyTitle": "Ask about this document",
+    "emptyBody": "Use your own AI provider. Replies stay in this project, and a repeated question can reuse a saved answer.",
+    "thinking": "Thinking…",
+    "stopped": "Response stopped.",
+    "errorTitle": "The assistant could not reply",
+    "retry": "Retry",
+    "send": "Send",
+    "stop": "Stop",
+    "composerLabel": "Message the AI assistant",
+    "composerPlaceholder": "Ask a question…  Enter to send, Shift+Enter for a new line",
+    "attach": "Attach a file",
+    "uploading": "Adding file…",
+    "attachmentTruncated": "Text shortened to fit",
+    "removeAttachment": "Remove {{name}}",
+    "includeDocument": "Include this document",
+    "documentIncluded": "Current document included",
+    "documentRemove": "Stop including the document",
+    "copyFailed": "Could not copy",
+    "loadFailed": "Chats could not be loaded.",
+    "retryLoad": "Try again",
+    "newChatCreated": "New chat started",
+    "chatRenamed": "Chat renamed",
+    "chatDeleted": "Chat deleted",
+    "language": {
+      "label": "Reply language",
+      "english": "English",
+      "burmese": "Burmese",
+      "hint": "A preference only. An explicit language request in your message wins."
+    },
+    "model": {
+      "label": "Model",
+      "placeholder": "Choose a model",
+      "empty": "No text model is configured.",
+      "emptyHint": "Add a provider and model in Settings → AI."
+    },
+    "cache": {
+      "badge": "Cached",
+      "menuLabel": "Response cache · {{count}} saved",
+      "smartMatch": "Smart matching",
+      "smartMatchHint": "When local matching is uncertain, one small AI check compares up to five saved questions. Saved answers are never sent.",
+      "clear": "Clear saved answers",
+      "cleared": "Removed {{count}} saved answer(s)",
+      "retryReal": "Retry with real AI"
+    },
+    "actions": {
+      "copy": "Copy",
+      "copied": "Copied",
+      "retry": "Retry",
+      "regenerate": "Regenerate",
+      "rename": "Rename chat",
+      "delete": "Delete chat",
+      "save": "Save"
+    },
+    "history": {
+      "title": "Chats",
+      "empty": "No chats yet",
+      "emptyBody": "Start a chat and it will be saved in this project.",
+      "messages": "{{count}} messages",
+      "untitled": "Untitled chat"
+    },
+    "attachments": {
+      "tooMany": "Attach at most {{count}} files.",
+      "tooLarge": "{{name}} is larger than 10 MB."
+    },
+    "prompts": {
+      "title": "Prebuilt prompts",
+      "hint": "Pick one, then edit it before sending.",
+      "explain": "Explain this",
+      "explainText": "Explain this in clear, simple terms:\n\n",
+      "solve": "Solve this problem",
+      "solveText": "Solve this problem and show each step:\n\n",
+      "document": "Ask about this document",
+      "documentText": "Using the current document, answer this question:\n\n",
+      "summarize": "Summarize",
+      "summarizeText": "Summarize the key points concisely:\n\n",
+      "technical": "Technical explanation",
+      "technicalText": "Explain the technical details behind this, including assumptions and limitations:\n\n",
+      "equations": "Generate equations",
+      "equationsText": "Write the equations that express this, using LaTeX:\n\n"
+    }
   },
   "panels": {
     "collapseLeft": "Hide source panel",

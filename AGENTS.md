@@ -26,7 +26,9 @@ scope for 1.x.
 | `SECURITY.md` | Vulnerability reporting and credential scope |
 | `docs/archive/` | Historical records (detailed roadmap, QA report, old progress log); not current truth |
 
-Current release: **v1.1.4** (Windows x64, published 28 November 2026). All
+Current release: **v1.1.5** (Windows x64, built and verified 29 November 2026;
+not yet published). The latest published release is **v1.1.4** (28 November
+2026). All
 prompt-pack tasks are complete; no task is pending. Remaining items are recorded
 known gaps, not scheduled work — see `ROADMAP.md`. The task-series evidence files
 (`docs/archive/task-history/should-have.md`, `docs/archive/task-history/quick-wins.md`,
