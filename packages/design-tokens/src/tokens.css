@@ -270,12 +270,12 @@
 
 /*
  * One global blur level (0-10) drives every glass surface. Level 0 removes the
- * backdrop filter entirely instead of faking it with more opaque colour, so the
- * expensive compositing work is skipped as well.
+ * backdrop filter and renders the surface solid, so no content shows through
+ * and the expensive compositing work is skipped as well.
  */
 :root[data-blur-level="0"] {
   --blur-glass: 0px;
-  --glass-opacity: 0.97;
+  --glass-opacity: 1;
   --glass-strong-opacity: 1;
 }
 :root[data-blur-level="1"] { --blur-glass: 2px; }
@@ -417,6 +417,14 @@
 }
 .scrollbar-thin::-webkit-scrollbar-track {
   background: transparent;
+}
+
+/* Scrollable surfaces that should not reserve or show a scrollbar track. */
+.scrollbar-none {
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
 }
 
 /* Focus ring shared by all interactive primitives. */

@@ -40,9 +40,9 @@
     "blur": "Glass blur",
     "blurDescription": "One blur level for every floating panel, card and dialog overlay.",
     "blurValue": "{{level}} / 10",
-    "blurHint": "0 turns backdrop blur off completely. Changes apply immediately and are saved with the other appearance settings.",
+    "blurHint": "0 removes blur and renders floating surfaces as solid colour. Changes apply immediately and are saved with the other appearance settings.",
     "blurPreview": "Preview",
-    "blurPreviewHint": "Floating surfaces blur what is behind them.",
+    "blurPreviewHint": "At 0 the card is solid; above 0 it blurs what is behind it.",
     "density": "Interface density",
     "densityDescription": "Controls the height of toolbars and form fields.",
     "densityValues": {

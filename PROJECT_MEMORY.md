@@ -452,8 +452,8 @@ AI credentials are configured in the application, not in environment files.
 ## 11. Verification commands and current results
 
 ```powershell
-backend/.venv/Scripts/python -m pytest backend/tests -q   # 490 passed
-npm run test:web                                          # 389 tests / 66 files
+backend/.venv/Scripts/python -m pytest backend/tests -q   # 506 passed
+npm run test:web                                          # 431 tests / 66 files
 npm run typecheck                                         # clean
 npm run lint                                              # clean
 npm run build                                             # production build
@@ -553,12 +553,12 @@ secret scan.
   panel/response cache, workspace Full View, the source-viewer Hand tool and the
   smaller desktop payload. 1.1.6 adds Word-like text/highlight/paragraph colours,
   the floating translator with local cache and history, simpler global AI task
-  routing and the single glass-blur slider. Current suite: 506 backend / 430 web
+  routing and the single glass-blur slider. Current suite: 506 backend / 431 web
   tests in 66 files; typecheck, lint and production build clean. The 1.1.6
   packaged build passed all 12 smoke steps in 14 s and reported version 1.1.6.
   Installer: `dist/desktop-installer/DocuRebuild-1.1.6-setup.exe`,
-  201,320,263 bytes (191.99 MiB), SHA-256
-  `15B50B9F72EC9F65768D9754AF31F9E78D5DE09CAD98B2446845A7139F2AEF06`.
+  201,320,608 bytes (191.99 MiB), SHA-256
+  `76440253C2F40F99A6DED199558C655D3C057068D1905ABCA329E3F563DF890E`.
 - The latest published installer is 1.1.4:
   <https://github.com/minkhantthu2692-gif/DocuRebuild/releases/download/v1.1.4/DocuRebuild-1.1.4-setup.exe>,
   205,449,910 bytes (195.93 MB), SHA-256

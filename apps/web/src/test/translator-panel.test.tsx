@@ -355,6 +355,12 @@ describe("TranslatorPanel", () => {
     expect(screen.queryByLabelText("Character limit")).not.toBeInTheDocument();
   });
 
+  it("uses the shared glass surface and hides the content scrollbar", () => {
+    renderPanel();
+    expect(screen.getByTestId("translator-panel")).toHaveClass("bg-glass");
+    expect(screen.getByTestId("translator-scroll")).toHaveClass("scrollbar-none");
+  });
+
   it("minimizes to the header and restores the body", () => {
     renderPanel();
     expect(screen.getByLabelText("Text to translate")).toBeInTheDocument();

@@ -13,6 +13,7 @@ import {
   RefreshCw,
   ScanText,
   ShieldCheck,
+  Sparkles,
   Trash2,
   Type,
 } from "lucide-react";
@@ -301,66 +302,82 @@ export function SettingsPage() {
 
               <Separator />
 
-              <SettingRow
-                stacked
-                title={t("appearance.blur")}
-                description={t("appearance.blurDescription")}
-              >
-                <div className="space-y-3">
-                  <div className="flex items-center gap-4">
-                    <div className="min-w-0 flex-1">
-                      <SteppedSlider
-                        value={blurLevel}
-                        min={0}
-                        max={MAX_BLUR_LEVEL}
-                        step={1}
-                        ariaLabel={t("appearance.blur")}
-                        ariaValueText={t("appearance.blurValue", {
-                          level: blurLevel,
-                        })}
-                        onValueChange={(next) => {
-                          const level = normalizeBlurLevel(next);
-                          setBlurDraft(level);
-                          applyAppearance({
-                            ...(settings?.appearance ?? DEFAULT_APPEARANCE),
-                            blur: level,
-                          });
-                        }}
-                        onValueCommit={(next) =>
-                          change({
-                            appearance: { blur: normalizeBlurLevel(next) },
-                          })
-                        }
-                      />
-                      <div
-                        aria-hidden="true"
-                        className="flex justify-between px-0.5 text-2xs tabular-nums text-muted-foreground/70"
-                      >
-                        <span>0</span>
-                        <span>{MAX_BLUR_LEVEL}</span>
-                      </div>
-                    </div>
-                    <span
-                      role="status"
-                      aria-live="polite"
-                      className="flex shrink-0 items-baseline gap-1 rounded-lg border border-border/70 bg-background/60 px-2.5 py-1 shadow-sm"
-                    >
-                      <span className="text-sm font-semibold tabular-nums text-foreground">
-                        {blurLevel}
-                      </span>
-                      <span className="text-2xs tabular-nums text-muted-foreground">
-                        / {MAX_BLUR_LEVEL}
-                      </span>
+              <div className="overflow-hidden rounded-xl border border-border/70 bg-card/55 shadow-xs">
+                <div className="flex items-start gap-3 border-b border-border/60 bg-gradient-to-r from-primary/10 via-transparent to-info/10 px-3.5 py-3">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-primary/15 bg-primary/10 text-primary shadow-xs">
+                    <Sparkles className="size-icon-sm" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium leading-snug">
+                      {t("appearance.blur")}
+                    </p>
+                    <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                      {t("appearance.blurDescription")}
+                    </p>
+                  </div>
+                  <span
+                    role="status"
+                    aria-live="polite"
+                    className="flex shrink-0 items-baseline gap-1 rounded-pill border border-primary/20 bg-primary/10 px-2.5 py-1 text-primary shadow-xs"
+                  >
+                    <span className="text-sm font-semibold tabular-nums">
+                      {blurLevel}
                     </span>
+                    <span className="text-2xs tabular-nums text-primary/75">
+                      / {MAX_BLUR_LEVEL}
+                    </span>
+                  </span>
+                </div>
+
+                <div className="space-y-3 px-3.5 pb-3.5 pt-3">
+                  <div>
+                    <SteppedSlider
+                      value={blurLevel}
+                      min={0}
+                      max={MAX_BLUR_LEVEL}
+                      step={1}
+                      ariaLabel={t("appearance.blur")}
+                      ariaValueText={t("appearance.blurValue", {
+                        level: blurLevel,
+                      })}
+                      onValueChange={(next) => {
+                        const level = normalizeBlurLevel(next);
+                        setBlurDraft(level);
+                        applyAppearance({
+                          ...(settings?.appearance ?? DEFAULT_APPEARANCE),
+                          blur: level,
+                        });
+                      }}
+                      onValueCommit={(next) =>
+                        change({
+                          appearance: { blur: normalizeBlurLevel(next) },
+                        })
+                      }
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="flex justify-between px-0.5 text-2xs tabular-nums text-muted-foreground/70"
+                    >
+                      <span>0</span>
+                      <span>{MAX_BLUR_LEVEL}</span>
+                    </div>
                   </div>
 
                   <div
                     aria-hidden="true"
-                    className="relative h-20 overflow-hidden rounded-lg border border-border/70 bg-gradient-to-br from-primary/45 via-info/35 to-accent"
+                    className="relative h-24 overflow-hidden rounded-lg border border-border/60 bg-gradient-to-br from-primary/40 via-info/25 to-accent/45"
                   >
-                    <div className="glass-panel absolute inset-x-3 top-3 rounded-md px-2 py-1.5">
-                      <p className="text-2xs font-medium">{t("appearance.blurPreview")}</p>
-                      <p className="text-2xs text-muted-foreground">
+                    <span className="absolute -left-3 -top-5 size-16 rounded-full bg-primary/25" />
+                    <span className="absolute -bottom-7 left-1/3 size-20 rounded-full bg-info/25" />
+                    <span className="absolute -right-2 top-1/3 size-12 rounded-full bg-accent/30" />
+                    <div className="glass-panel absolute inset-x-7 top-4 rounded-lg px-3 py-2 shadow-md">
+                      <div className="flex items-center gap-2">
+                        <span className="size-2 rounded-full bg-primary shadow-[0_0_0_3px_hsl(var(--primary)/0.15)]" />
+                        <p className="text-2xs font-semibold">
+                          {t("appearance.blurPreview")}
+                        </p>
+                      </div>
+                      <p className="mt-1 text-2xs leading-relaxed text-muted-foreground">
                         {t("appearance.blurPreviewHint")}
                       </p>
                     </div>
@@ -370,7 +387,7 @@ export function SettingsPage() {
                     {t("appearance.blurHint")}
                   </p>
                 </div>
-              </SettingRow>
+              </div>
 
               <Separator />
 

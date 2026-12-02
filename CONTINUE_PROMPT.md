@@ -36,7 +36,7 @@ CURRENT VERIFIED STATE
   request; publication is pending final upload verification. v1.1.4 remains the
   latest published GitHub release from tag `v1.1.4` at commit `6d17b57`, and
   v1.1.1 remains available.
-- Latest checks: 506 backend tests, 66 web files / 430 tests, typecheck, lint and
+- Latest checks: 506 backend tests, 66 web files / 431 tests, typecheck, lint and
   production build clean. The 1.1.6 tree adds Word-like editor colours, the
   floating translator with local cache/history, simpler global AI task routing,
   the single glass-blur slider, the AI Assistant panel, Full View and the smaller
@@ -71,7 +71,7 @@ CURRENT VERIFIED STATE
 
 BASELINE COMMANDS (run before changing behaviour)
   backend\.venv\Scripts\python.exe -m pytest backend/tests -q   # 506 passed
-  npm run test:web                                             # 430 tests / 66 files
+  npm run test:web                                             # 431 tests / 66 files
   npm run typecheck
   npm run lint
   npm run build                 # UI changes
@@ -161,7 +161,7 @@ SESSION LOG (most recent first; append after each approved task)
   multi-turn history and streaming; the router gained `assistant_chat` and an
   explicit model override. Paid connections skip hidden cache matching; explicit
   language requests change cache identity. Verified with 506 backend tests,
-  66 web files / 430 web tests, typecheck, lint, production build, a 12/12
+  66 web files / 431 web tests, typecheck, lint, production build, a 12/12
   packaged smoke pass and a live packaged panel/API/prompt check. Not committed
   or published.
 - 2026-11-29: workspace Full View. Added a workspace button and global `F11`

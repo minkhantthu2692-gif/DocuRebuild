@@ -54,11 +54,12 @@ recorded in the unreleased tree; existing projects upgrade automatically.
 
 - **One global blur slider (0-10).** Appearance now sets glass blur with a
   numeric 0-10 slider and a live preview instead of the Off/Subtle/Strong
-  presets. Level 0 removes `backdrop-filter` entirely rather than simulating it
-  with opacity, and every level is driven by one `--blur-glass` token. Hardcoded
-  `backdrop-blur-*` utilities on the translator, assistant, workspace header,
-  dialogs, cards, source overlay and floating chips were replaced with that
-  token, so the setting actually affects every floating surface. Saved
+  presets. Level 0 removes `backdrop-filter` and makes glass surfaces fully
+  solid, so content no longer shows through; levels 1-10 keep the translucent
+  blurred treatment. Every level is driven by one `--blur-glass` token.
+  Hardcoded `backdrop-blur-*` utilities on the translator, assistant, workspace
+  header, dialogs, cards, source overlay and floating chips were replaced with
+  that token, so the setting actually affects every floating surface. Saved
   `off`/`subtle`/`strong` values are migrated to 0/6/9, and the change applies
   immediately and persists across restarts.
 - **Translator Advanced options layout.** The Advanced section (custom
@@ -66,7 +67,13 @@ recorded in the unreleased tree; existing projects upgrade automatically.
   occupies its own space inside a scrollable panel body, with the action row
   (`Translate`/`Stop`/`Retry with real AI`) pinned below it. Inputs and outputs
   no longer shrink into each other, long content scrolls internally, and small or
-  resized panels keep the Translate button reachable.
+  resized panels keep the Translate button reachable. The content scrollbar is
+  hidden so opening Advanced does not add a visible bar, while wheel/trackpad
+  scrolling still works.
+- **Refined Blur Control settings card.** The Appearance blur control is now a
+  distinct bordered card with a labelled icon header, an accent value badge, the
+  stepped slider, and a compact floating-glass preview that reflects the live
+  level.
 - **Simpler AI task routing.** AI settings now have one **Global default route**
   (provider, model, fallback connection and fallback model) that applies to every
   AI task automatically. Each task shows whether it is **Using default** or
@@ -81,9 +88,9 @@ recorded in the unreleased tree; existing projects upgrade automatically.
 ### Build
 
 - Windows x64 installer:
-  `dist/desktop-installer/DocuRebuild-1.1.6-setup.exe`, 201,320,263 bytes
+  `dist/desktop-installer/DocuRebuild-1.1.6-setup.exe`, 201,320,608 bytes
   (191.99 MiB), SHA-256
-  `15B50B9F72EC9F65768D9754AF31F9E78D5DE09CAD98B2446845A7139F2AEF06`.
+  `76440253C2F40F99A6DED199558C655D3C057068D1905ABCA329E3F563DF890E`.
   The packaged `win-unpacked` build reported version 1.1.6 and passed all 12
   `npm run smoke:desktop` steps in 14 s. Release publication is pending final
   asset upload and verification.

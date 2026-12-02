@@ -434,7 +434,7 @@ export function TranslatorPanel({ projectId }: { projectId: string }) {
         aria-label={t("translator.title")}
         data-testid="translator-panel"
         className={cn(
-          "fixed z-30 flex flex-col overflow-hidden border border-border/70 bg-card/85 shadow-2xl glass-blur",
+          "fixed z-30 flex flex-col overflow-hidden border border-border/70 bg-glass shadow-2xl glass-blur",
           layout.minimized ? "rounded-xl" : "rounded-xl",
         )}
         style={{
@@ -517,8 +517,12 @@ export function TranslatorPanel({ projectId }: { projectId: string }) {
             {tab === "translate" ? (
               <div className="flex min-h-0 flex-1 flex-col">
                 {/* Everything except the action row scrolls, so a tall Advanced
-                    section never overlaps the inputs or the buttons. */}
-                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                    section never overlaps the inputs or the buttons. The track
+                    is hidden so opening Advanced does not add a visible bar. */}
+                <div
+                  data-testid="translator-scroll"
+                  className="scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-contain"
+                >
                   <div className="space-y-2.5 p-2.5">
                 <div className="space-y-1.5">
                   <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-1.5">

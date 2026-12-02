@@ -1607,9 +1607,10 @@ src/
 - Glass blur is one number, 0–10, applied as `data-blur-level` on the root. The
   stylesheet maps it to `--blur-glass`; `.glass-panel`, `.glass-strong`,
   `.glass-blur` and `.glass-blur-sm` all read that token, so no component needs
-  its own `backdrop-blur-*` utility. Level 0 sets `backdrop-filter: none` (not a
-  larger blur or opaque simulation). Legacy `off`/`subtle`/`strong` values are
-  accepted and converted to 0/6/9 on read.
+  its own `backdrop-blur-*` utility. Level 0 sets `backdrop-filter: none` and
+  `--glass-opacity: 1`, so glass surfaces become solid instead of transparent;
+  levels 1-10 keep the translucent blurred treatment. Legacy
+  `off`/`subtle`/`strong` values are accepted and converted to 0/6/9 on read.
 - The appearance is cached in `localStorage` and applied before React mounts to
   avoid theme flashes; the backend remains the source of truth.
 - UI typography and document typography use separate variables

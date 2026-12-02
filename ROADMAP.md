@@ -30,8 +30,8 @@ MUST HAVE table plus the 1.1.5/1.1.6 editor and AI improvements ships in
 `DocuRebuild-1.1.6-setup.exe`.
 
 Its installer is `dist/desktop-installer/DocuRebuild-1.1.6-setup.exe`
-(201,320,263 bytes, 191.99 MiB, SHA-256
-`15B50B9F72EC9F65768D9754AF31F9E78D5DE09CAD98B2446845A7139F2AEF06`). The
+(201,320,608 bytes, 191.99 MiB, SHA-256
+`76440253C2F40F99A6DED199558C655D3C057068D1905ABCA329E3F563DF890E`). The
 packaged `win-unpacked` build reported version 1.1.6 and passed all 12
 `npm run smoke:desktop` steps in 14 s. The release adds Word-like text,
 highlight and paragraph colours; the floating translator with local cache and
@@ -63,7 +63,7 @@ attachments and recent context first, and only an uncertain band may send up to
 five candidate questions to the configured model; saved answers are never sent,
 paid connections never make that hidden call, and **Retry with real AI** bypasses
 the cache. Entries expire after 30 days, cap at 200 per project and can be
-cleared. Current tree: 506 backend tests, 66 web files / 430 web tests,
+cleared. Current tree: 506 backend tests, 66 web files / 431 web tests,
 typecheck, lint and production build clean. The packaged assistant build passed
 12/12 smoke steps in 17 s (run from an isolated profile copy because a
 user-installed instance held the normal profile lock), and a live check opened
@@ -378,7 +378,7 @@ prompt pack are complete. Each task has a detailed evidence section in
 | 01 MUST HAVE | Real-scan OCR baseline, accessibility audit, large-document performance/cancellation, desktop E2E smoke suite | `docs/ocr-benchmark.md`, `docs/performance.md`, `npm run smoke:desktop`, archived report §§13-15 | `8cb208c`, `09b5f99`, `ad7809d` |
 | 02 SHOULD HAVE | Page-wide figure detection, page-wide equation proposals, nested table separation, opaque PDF drawing extraction | `docs/figure-detection.md`, `docs/archive/task-history/should-have.md`, archived report §16 | `04f0b5f`, `0708826`, `25ffbc7`, `0d2aa0e` |
 
-Current tree verification: 506 backend tests, 66 web files / 430 tests,
+Current tree verification: 506 backend tests, 66 web files / 431 tests,
 typecheck, lint and production build clean. These commits are on `main` after
 the v1.1.1 release tag. The locally verified 1.1.2 and 1.1.3 installers carry
 the post-v1.1.1 work (1.1.3 adds the equation-extraction normalisation); the

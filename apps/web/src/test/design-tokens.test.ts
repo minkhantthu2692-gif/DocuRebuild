@@ -140,9 +140,10 @@ describe("glass blur tokens", () => {
     }
   });
 
-  it("removes the backdrop filter entirely at level 0", () => {
+  it("removes the backdrop filter and renders solid surfaces at level 0", () => {
     const off = /:root\[data-blur-level="0"\][^{]*\{([\s\S]*?)\n\}/.exec(css);
     expect(off?.[1]).toContain("--blur-glass: 0px");
+    expect(off?.[1]).toContain("--glass-opacity: 1");
     expect(css).toMatch(
       /:root\[data-blur-level="0"\] \.glass-panel,[\s\S]*?backdrop-filter: none;/,
     );
