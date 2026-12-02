@@ -24,6 +24,11 @@ from typing import Any
 
 from app.core.errors import AppError
 from app.db.project_schema import project_db
+from app.services.translation_languages import (
+    LANGUAGE_LABELS,
+    LANGUAGES,
+    SOURCE_LANGUAGES,
+)
 
 MAX_TEXT_LENGTH = 20_000
 MAX_INSTRUCTIONS_LENGTH = 500
@@ -38,11 +43,7 @@ SIMILARITY_LENGTH_RATIO = 0.12
 HISTORY_LIMIT = 100
 HISTORY_SEARCH_LIMIT = 200
 
-SOURCE_LANGUAGES = ("auto", "en", "my")
-LANGUAGES = ("en", "my")
 STYLES = ("natural", "literal", "formal", "simple", "academic")
-
-LANGUAGE_LABEL = {"en": "English", "my": "Burmese"}
 
 STYLE_GUIDANCE = {
     "natural": "Write fluent, natural prose that reads as if originally written "
@@ -75,7 +76,6 @@ _MYANMAR_RANGES = (
     (0xAA60, 0xAA7F),
     (0xA9E0, 0xA9FF),
 )
-_LATIN = re.compile(r"[A-Za-z]")
 _MYANMAR = re.compile(
     "|".join(f"[{chr(start)}-{chr(end)}]" for start, end in _MYANMAR_RANGES)
 )
@@ -97,21 +97,15 @@ def normalize_instructions(value: str) -> str:
 
 
 def detect_language(value: str) -> str:
-    """Detect Burmese or English locally; no network call and no model.
+    """Detect Burmese locally; let the model identify every other language.
 
-    Burmese script characters are unambiguous. A text that is mostly Latin
-    letters (including mixed technical text) is treated as English. Anything
-    else keeps the caller's declared language rather than guessing.
+    Burmese script characters are unambiguous, so reporting them avoids a
+    pointless same-language request. Latin text cannot distinguish English from
+    the other ISO 639-1 languages, so guessing would mislabel most of the
+    catalog. The translation prompt therefore asks the model to detect the
+    source for every other script.
     """
-    myanmar = len(_MYANMAR.findall(value))
-    latin = len(_LATIN.findall(value))
-    if myanmar == 0 and latin == 0:
-        return ""
-    if myanmar >= max(1, latin // 4):
-        return "my"
-    if latin > 0:
-        return "en"
-    return ""
+    return "my" if _MYANMAR.search(value) else ""
 
 
 def validate_request(
@@ -163,10 +157,8 @@ def validate_request(
             "translation_instructions_too_long",
             f"Custom instructions are limited to {MAX_INSTRUCTIONS_LENGTH} characters.",
         )
-    resolved_source = (
-        detect_language(cleaned) if source_language == "auto" else source_language
-    )
-    if resolved_source and resolved_source == target_language:
+    resolved_source = source_language
+    if resolved_source != "auto" and resolved_source == target_language:
         raise AppError(
             422,
             "translation_same_language",
@@ -250,9 +242,9 @@ def build_user_prompt(
     source_label = (
         "the language of the text (detect it yourself, do not ask)"
         if source_language == "auto"
-        else LANGUAGE_LABEL.get(source_language, source_language)
+        else LANGUAGE_LABELS.get(source_language, source_language)
     )
-    target_label = LANGUAGE_LABEL.get(target_language, target_language)
+    target_label = LANGUAGE_LABELS.get(target_language, target_language)
     lines = [
         f"Translate the text below from {source_label} into {target_label}.",
         f"Style: {style}.",

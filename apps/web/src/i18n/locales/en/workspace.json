@@ -1190,10 +1190,12 @@
     "autoDetect": "Auto detect",
     "swap": "Swap languages",
     "detected": "Detected: {{language}}",
-    "languages": {
-      "auto": "Auto detect",
-      "en": "English",
-      "my": "Burmese"
+    "languagePicker": {
+      "search": "Search languages",
+      "searchPlaceholder": "Type a language",
+      "recent": "Recently used",
+      "all": "All languages",
+      "empty": "No languages match your search."
     },
     "style": {
       "label": "Style",

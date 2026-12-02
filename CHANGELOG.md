@@ -25,14 +25,20 @@ recorded in the unreleased tree; existing projects upgrade automatically.
   JSON are ignored during export.
 - **Floating translator in the editor.** A new toolbar button opens a compact,
   draggable and resizable translator panel over the workspace, so translating no
-  longer means leaving the document. It offers Auto Detect or manual
-  English/Burmese source and target, Natural/Literal/Formal/Simple/Academic
-  styles, optional custom instructions, copy/paste/clear/swap, streaming with
-  Stop, and **Insert into document** which appends the result at the end instead
-  of overwriting existing text. The panel remembers its position, size and
-  minimized state. A new `translation` AI task uses the existing BYOK routing
-  (global default unless a task override exists), keys, limits, paid-confirmation
-  guard and usage ledger.
+  longer means leaving the document. It offers Auto Detect or a searchable
+  manual source and target from the full ISO 639-1 catalog,
+  Natural/Literal/Formal/Simple/Academic styles, optional custom instructions,
+  copy/paste/clear/swap, streaming with Stop, and **Insert into document** which
+  appends the result at the end instead of overwriting existing text. The panel
+  remembers its position, size and minimized state. A new `translation` AI task
+  uses the existing BYOK routing (global default unless a task override exists),
+  keys, limits, paid-confirmation guard and usage ledger.
+- **Full translator language catalog.** Both language pickers now offer all 183
+  ISO 639-1 languages instead of English and Burmese only. The menu is searchable
+  by localized name or code, groups recently used languages first, sorts Latin
+  and other names A-Z, uses Myanmar alphabetical order for the Burmese UI, and
+  shows names in the active UI language. Auto Detect remains available for the
+  source only.
 - **Local translation cache and history.** Exact and normalized (case, Unicode
   and whitespace) repeats are answered from the project database with no AI call
   and a visible **Cache hit**/`Cache miss` badge; near-identical text may reuse a

@@ -36,8 +36,10 @@ packaged `win-unpacked` build reported version 1.1.6 and passed all 12
 `npm run smoke:desktop` steps in 14 s. The release adds Word-like text,
 highlight and paragraph colours; the floating translator with local cache and
 history; simpler global AI task routing; the single glass-blur slider; the AI
-Assistant panel; workspace Full View; the source-viewer Hand tool; and the
-smaller desktop payload.
+  Assistant panel; workspace Full View; the source-viewer Hand tool; and the
+  smaller desktop payload. The local tree since that build also adds the full
+  183-language ISO 639-1 translator picker, so rebuild and re-smoke the installer
+  before publishing 1.1.6.
 
 **The latest published release remains
 [v1.1.4](https://github.com/minkhantthu2692-gif/DocuRebuild/releases/tag/v1.1.4)

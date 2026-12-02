@@ -73,6 +73,7 @@ describe("translator layout", () => {
       height: 640,
       sourceLanguage: "en",
       targetLanguage: "my",
+      recentLanguages: ["fr", "ja"],
       style: "academic",
       allowSimilar: false,
       characterLimit: 2_500,
@@ -87,6 +88,7 @@ describe("translator layout", () => {
       height: 640,
       sourceLanguage: "en",
       targetLanguage: "my",
+      recentLanguages: ["fr", "ja"],
       style: "academic",
       allowSimilar: false,
       characterLimit: 2_500,
@@ -116,11 +118,16 @@ describe("translator layout", () => {
 
     localStorage.setItem(
       "docurebuild.translator-layout",
-      JSON.stringify({ style: "shakespearean", targetLanguage: "fr" }),
+      JSON.stringify({
+        style: "shakespearean",
+        targetLanguage: "zz",
+        recentLanguages: ["fr", "zz", "fr", "ja"],
+      }),
     );
     const layout = readTranslatorLayout();
     expect(layout.style).toBe("natural");
     expect(layout.targetLanguage).toBe("my");
+    expect(layout.recentLanguages).toEqual(["fr", "ja"]);
   });
 
   it("swaps a concrete source and falls back to detection for auto", () => {

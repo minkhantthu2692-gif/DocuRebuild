@@ -197,6 +197,20 @@ def test_auto_detect_reports_burmese_and_rejects_same_language(
     assert meta["detected_language"] == "my"
     assert meta["source_language"] == "auto"
 
+    # Latin text is not assumed to be English: the model receives "auto" and
+    # detects any of the other ISO 639-1 languages itself.
+    latin = _translate(
+        client,
+        project["id"],
+        {
+            "text": "Bonjour tout le monde",
+            "source_language": "auto",
+            "target_language": "en",
+        },
+    )
+    latin_meta = next(event for event in latin if event["type"] == "meta")
+    assert latin_meta["detected_language"] == ""
+
     rejected = client.post(
         f"/api/projects/{project['id']}/translator/translate",
         json={
@@ -207,6 +221,30 @@ def test_auto_detect_reports_burmese_and_rejects_same_language(
     )
     assert rejected.status_code == 422, rejected.text
     assert rejected.json()["detail"]["code"] == "translation_same_language"
+
+
+def test_full_language_catalog_reaches_the_prompt(
+    client: TestClient, project: dict, stub_ai
+) -> None:
+    _configured(client, stub_ai)
+    assert len(translator_service.LANGUAGES) == 183
+    events = _translate(
+        client,
+        project["id"],
+        {
+            "text": "Bonjour, comment allez-vous ?",
+            "source_language": "fr",
+            "target_language": "de",
+        },
+    )
+    meta = next(event for event in events if event["type"] == "meta")
+    assert meta["source_language"] == "fr"
+    assert meta["target_language"] == "de"
+    assert events[-1]["entry"]["source_language"] == "fr"
+    assert events[-1]["entry"]["target_language"] == "de"
+
+    user_text = stub_ai.state.last_payload["messages"][-1]["content"]
+    assert "from French into German" in user_text
 
 
 def test_character_limit_refuses_or_splits_without_truncating(

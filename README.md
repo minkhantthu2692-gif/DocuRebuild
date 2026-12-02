@@ -134,9 +134,10 @@ is needed only for optional cloud AI providers; everything else works offline.
   automatically.
 - **Floating translator** — a toolbar button opens a compact translator panel over
   the workspace that can be dragged, resized, minimized and remembered between
-  sessions. Choose Auto Detect or English/Burmese in each direction, a
-  Natural/Literal/Formal/Simple/Academic style, optional custom instructions, and
-  copy, paste, swap or clear with one click. A live character count tracks each
+  sessions. Choose Auto Detect or any of 183 ISO 639-1 languages in each
+  direction from a searchable picker that surfaces recently used languages, then
+  pick a Natural/Literal/Formal/Simple/Academic style, optional custom
+  instructions, and copy, paste, swap or clear with one click. A live character count tracks each
   request against a configurable **Character limit** (1,000 by default); longer
   text is either split into ordered parts or refused with a warning, never
   silently truncated. Results stream and can be stopped;

@@ -36,13 +36,15 @@ CURRENT VERIFIED STATE
   request; publication is pending final upload verification. v1.1.4 remains the
   latest published GitHub release from tag `v1.1.4` at commit `6d17b57`, and
   v1.1.1 remains available.
-- Latest checks: 506 backend tests, 66 web files / 431 tests, typecheck, lint and
+- Latest checks: 507 backend tests, 73 web files / 436 tests, typecheck, lint and
   production build clean. The 1.1.6 tree adds Word-like editor colours, the
-  floating translator with local cache/history, simpler global AI task routing,
-  the single glass-blur slider, the AI Assistant panel, Full View and the smaller
-  desktop payload. The packaged 1.1.6 build reported version 1.1.6 and passed
-  12/12 smoke steps in 14 s. The smoke does not exercise Cancel or Full View;
-  cancellation is covered by backend tests and Full View by component/IPC tests.
+  floating translator with local cache/history and its full 183-language ISO
+  639-1 picker, simpler global AI task routing, the single glass-blur slider, the
+  AI Assistant panel, Full View and the smaller desktop payload. The packaged
+  1.1.6 build reported version 1.1.6 and passed 12/12 smoke steps in 14 s. That
+  installer predates the full-language picker, so rebuild and re-smoke before
+  publishing. The smoke does not exercise Cancel or Full View; cancellation is
+  covered by backend tests and Full View by component/IPC tests.
 - Published 1.1.4 installer: DocuRebuild-1.1.4-setup.exe,
   205,449,910 bytes (195.93 MB), SHA-256
   38F29388F64DF555BF9C46DBDBC094CE2868FE4DE84BE619B212FD9837758DD6; re-downloaded

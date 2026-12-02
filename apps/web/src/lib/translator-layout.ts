@@ -1,7 +1,8 @@
-import type {
-  TranslationLanguage,
-  TranslationSourceLanguage,
-  TranslationStyle,
+import {
+  TRANSLATION_LANGUAGE_CODES,
+  type TranslationLanguage,
+  type TranslationSourceLanguage,
+  type TranslationStyle,
 } from "@docurebuild/shared-types";
 
 /**
@@ -19,6 +20,8 @@ export interface TranslatorLayout {
   height: number;
   sourceLanguage: TranslationSourceLanguage;
   targetLanguage: TranslationLanguage;
+  /** Most recently chosen concrete languages, newest first. */
+  recentLanguages: TranslationLanguage[];
   style: TranslationStyle;
   allowSimilar: boolean;
   /** Per-request size guard, in Unicode code points. */
@@ -48,14 +51,20 @@ export const DEFAULT_TRANSLATOR_LAYOUT: TranslatorLayout = {
   height: 540,
   sourceLanguage: "auto",
   targetLanguage: "my",
+  recentLanguages: [],
   style: "natural",
   allowSimilar: true,
   characterLimit: DEFAULT_CHARACTER_LIMIT,
   allowChunking: true,
 };
 
-const SOURCE_LANGUAGES: readonly TranslationSourceLanguage[] = ["auto", "en", "my"];
-const TARGET_LANGUAGES: readonly TranslationLanguage[] = ["en", "my"];
+const SOURCE_LANGUAGES: readonly TranslationSourceLanguage[] = [
+  "auto",
+  ...TRANSLATION_LANGUAGE_CODES,
+];
+const TARGET_LANGUAGES = new Set<TranslationLanguage>(
+  TRANSLATION_LANGUAGE_CODES,
+);
 const STYLES: readonly TranslationStyle[] = [
   "natural",
   "literal",
@@ -175,11 +184,22 @@ export function readTranslatorLayout(): TranslatorLayout {
       )
         ? (parsed.sourceLanguage as TranslationSourceLanguage)
         : DEFAULT_TRANSLATOR_LAYOUT.sourceLanguage,
-      targetLanguage: TARGET_LANGUAGES.includes(
+      targetLanguage: TARGET_LANGUAGES.has(
         parsed.targetLanguage as TranslationLanguage,
       )
         ? (parsed.targetLanguage as TranslationLanguage)
         : DEFAULT_TRANSLATOR_LAYOUT.targetLanguage,
+      recentLanguages: Array.isArray(parsed.recentLanguages)
+        ? Array.from(
+            new Set(
+              parsed.recentLanguages.filter(
+                (language): language is TranslationLanguage =>
+                  typeof language === "string" &&
+                  TARGET_LANGUAGES.has(language as TranslationLanguage),
+              ),
+            ),
+          ).slice(0, 6)
+        : DEFAULT_TRANSLATOR_LAYOUT.recentLanguages,
       style: STYLES.includes(parsed.style as TranslationStyle)
         ? (parsed.style as TranslationStyle)
         : DEFAULT_TRANSLATOR_LAYOUT.style,

@@ -355,6 +355,40 @@ describe("TranslatorPanel", () => {
     expect(screen.queryByLabelText("Character limit")).not.toBeInTheDocument();
   });
 
+  it("searches all languages, records recent choices and sends the codes", async () => {
+    renderPanel();
+    fireEvent.click(screen.getByRole("button", { name: "To" }));
+    const targetSearch = await screen.findByRole("combobox", {
+      name: "Search languages",
+    });
+    fireEvent.change(targetSearch, { target: { value: "french" } });
+    fireEvent.click(await screen.findByRole("option", { name: "French" }));
+    expect(screen.getByRole("button", { name: "To" })).toHaveTextContent(
+      "French",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "From" }));
+    expect(await screen.findByText("Recently used")).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "French" })).toBeInTheDocument();
+    const sourceSearch = screen.getByRole("combobox", {
+      name: "Search languages",
+    });
+    fireEvent.change(sourceSearch, { target: { value: "german" } });
+    fireEvent.click(await screen.findByRole("option", { name: "German" }));
+
+    fireEvent.change(screen.getByLabelText("Text to translate"), {
+      target: { value: "Guten Tag" },
+    });
+    fireEvent.click(translateButton());
+    await waitFor(() =>
+      expect(mocks.streamTranslation).toHaveBeenCalledTimes(1),
+    );
+    expect(mocks.streamTranslation.mock.calls[0][1]).toMatchObject({
+      source_language: "de",
+      target_language: "fr",
+    });
+  });
+
   it("uses the shared glass surface and hides the content scrollbar", () => {
     renderPanel();
     expect(screen.getByTestId("translator-panel")).toHaveClass("bg-glass");

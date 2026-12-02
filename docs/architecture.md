@@ -1527,11 +1527,14 @@ src/
 - `POST .../translator/translate` streams a translation through the `translation`
   task (so the global default route, a task override, keys, limits, paid
   confirmation and the usage ledger all apply). The request names the source
-  language (`auto`, `en`, `my`), target language, style
+  language (`auto` or any ISO 639-1 code), target language, style
   (`natural`, `literal`, `formal`, `simple`, `academic`) and optional bounded
-  instructions. Auto Detect is local: Burmese script ranges and Latin letters are
-  counted with no model call, and the resolved language is reported in the stream
-  meta. The reply is plain text; the route never rewrites it. Each request
+  instructions. The shared catalog contains 183 codes; the backend uses their
+  English names in the prompt and the client localizes the picker names with
+  `Intl.DisplayNames`. Auto Detect identifies Myanmar script locally, reports it
+  in the stream meta, and otherwise asks the model to identify the source rather
+  than guessing from Latin letters. The reply is plain text; the route never
+  rewrites it. Each request
   carries a `character_limit` (default 1,000, adjustable 100–20,000) and an
   `allow_chunking` flag. Text over the limit is either split into ordered parts
   no longer than the limit (paragraph boundaries first, then mid-paragraph) or

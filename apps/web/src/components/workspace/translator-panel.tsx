@@ -30,7 +30,6 @@ import type {
   TranslationCacheMode,
   TranslationHistoryEntry,
   TranslationLanguage,
-  TranslationSourceLanguage,
   TranslationStreamDone,
   TranslationStreamEvent,
   TranslationStreamMeta,
@@ -59,6 +58,10 @@ import { formatRelativeDate, resolveLocale } from "@/lib/format";
 import { readSseEvents } from "@/lib/sse";
 import { countCharacters } from "@/lib/text";
 import {
+  rememberTranslationLanguage,
+  translationLanguageLabel,
+} from "@/lib/translator-languages";
+import {
   MAX_CHARACTER_LIMIT,
   MIN_CHARACTER_LIMIT,
   clampCharacterLimit,
@@ -70,6 +73,7 @@ import {
   type TranslatorLayout,
 } from "@/lib/translator-layout";
 import { cn } from "@/lib/utils";
+import { LanguageSelect } from "./language-select";
 import { usePaidAiGuard } from "./paid-ai-confirm-dialog";
 import { useTranslatorPanel } from "./translator-context";
 
@@ -174,6 +178,32 @@ export function TranslatorPanel({ projectId }: { projectId: string }) {
       const next = { ...current, ...patch };
       writeTranslatorLayout(next);
       return next;
+    });
+  };
+
+  const languageName = (code: string) =>
+    code === "auto"
+      ? t("translator.autoDetect")
+      : translationLanguageLabel(code as TranslationLanguage, locale);
+
+  const chooseSourceLanguage = (value: TranslationLanguage | "auto") => {
+    updateLayout({
+      sourceLanguage: value,
+      recentLanguages:
+        value === "auto"
+          ? layout.recentLanguages
+          : rememberTranslationLanguage(layout.recentLanguages, value),
+    });
+  };
+
+  const chooseTargetLanguage = (value: TranslationLanguage | "auto") => {
+    if (value === "auto") return;
+    updateLayout({
+      targetLanguage: value,
+      recentLanguages: rememberTranslationLanguage(
+        layout.recentLanguages,
+        value,
+      ),
     });
   };
 
@@ -369,9 +399,14 @@ export function TranslatorPanel({ projectId }: { projectId: string }) {
 
   const swapLanguages = () => {
     const next = swappedLanguages(layout.sourceLanguage, layout.targetLanguage);
+    const recentLanguages = rememberTranslationLanguage(
+      rememberTranslationLanguage(layout.recentLanguages, next.target),
+      next.source as TranslationLanguage,
+    );
     updateLayout({
       sourceLanguage: next.source,
       targetLanguage: next.target,
+      recentLanguages,
     });
   };
 
@@ -387,6 +422,19 @@ export function TranslatorPanel({ projectId }: { projectId: string }) {
     updateLayout({
       sourceLanguage: entry.source_language,
       targetLanguage: entry.target_language,
+      recentLanguages:
+        entry.source_language === "auto"
+          ? rememberTranslationLanguage(
+              layout.recentLanguages,
+              entry.target_language,
+            )
+          : rememberTranslationLanguage(
+              rememberTranslationLanguage(
+                layout.recentLanguages,
+                entry.target_language,
+              ),
+              entry.source_language,
+            ),
       style: entry.style,
     });
   };
@@ -533,33 +581,16 @@ export function TranslatorPanel({ projectId }: { projectId: string }) {
                       >
                         {t("translator.source")}
                       </label>
-                      <Select
+                      <LanguageSelect
+                        id="translator-source-language"
+                        ariaLabel={t("translator.source")}
                         value={layout.sourceLanguage}
-                        onValueChange={(value) =>
-                          updateLayout({
-                            sourceLanguage: value as TranslationSourceLanguage,
-                          })
-                        }
-                      >
-                        <SelectTrigger
-                          id="translator-source-language"
-                          className="h-control-sm text-xs"
-                          aria-label={t("translator.source")}
-                        >
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="auto" className="text-xs">
-                            {t("translator.autoDetect")}
-                          </SelectItem>
-                          <SelectItem value="en" className="text-xs">
-                            {t("translator.languages.en")}
-                          </SelectItem>
-                          <SelectItem value="my" className="text-xs">
-                            {t("translator.languages.my")}
-                          </SelectItem>
-                        </SelectContent>
-                      </Select>
+                        includeAuto
+                        autoLabel={t("translator.autoDetect")}
+                        recent={layout.recentLanguages}
+                        locale={locale}
+                        onChange={chooseSourceLanguage}
+                      />
                     </div>
                     <Tooltip>
                       <TooltipTrigger asChild>
@@ -581,30 +612,14 @@ export function TranslatorPanel({ projectId }: { projectId: string }) {
                       >
                         {t("translator.target")}
                       </label>
-                      <Select
+                      <LanguageSelect
+                        id="translator-target-language"
+                        ariaLabel={t("translator.target")}
                         value={layout.targetLanguage}
-                        onValueChange={(value) =>
-                          updateLayout({
-                            targetLanguage: value as TranslationLanguage,
-                          })
-                        }
-                      >
-                        <SelectTrigger
-                          id="translator-target-language"
-                          className="h-control-sm text-xs"
-                          aria-label={t("translator.target")}
-                        >
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="en" className="text-xs">
-                            {t("translator.languages.en")}
-                          </SelectItem>
-                          <SelectItem value="my" className="text-xs">
-                            {t("translator.languages.my")}
-                          </SelectItem>
-                        </SelectContent>
-                      </Select>
+                        recent={layout.recentLanguages}
+                        locale={locale}
+                        onChange={chooseTargetLanguage}
+                      />
                     </div>
                   </div>
 
@@ -630,7 +645,11 @@ export function TranslatorPanel({ projectId }: { projectId: string }) {
                       </SelectTrigger>
                       <SelectContent>
                         {STYLES.map((style) => (
-                          <SelectItem key={style} value={style} className="text-xs">
+                          <SelectItem
+                            key={style}
+                            value={style}
+                            className="text-xs"
+                          >
                             {t(`translator.style.${style}`)}
                           </SelectItem>
                         ))}
@@ -639,7 +658,7 @@ export function TranslatorPanel({ projectId }: { projectId: string }) {
                     {detected && layout.sourceLanguage === "auto" ? (
                       <span className="shrink-0 text-2xs text-muted-foreground">
                         {t("translator.detected", {
-                          language: t(`translator.languages.${detected}`),
+                          language: languageName(detected),
                         })}
                       </span>
                     ) : null}
@@ -1089,10 +1108,8 @@ export function TranslatorPanel({ projectId }: { projectId: string }) {
                                 {entry.translated_text}
                               </span>
                               <span className="mt-0.5 block truncate text-2xs text-muted-foreground/80">
-                                {t(
-                                  `translator.languages.${entry.source_language}`,
-                                )}{" "}
-                                → {t(`translator.languages.${entry.target_language}`)}
+                                {languageName(entry.source_language)}{" "}
+                                → {languageName(entry.target_language)}
                                 {" · "}
                                 {t(`translator.style.${entry.style}`)}
                                 {" · "}

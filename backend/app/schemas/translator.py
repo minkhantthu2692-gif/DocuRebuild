@@ -4,8 +4,10 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
-TranslationSourceLanguage = Literal["auto", "en", "my"]
-TranslationLanguage = Literal["en", "my"]
+from app.services.translation_languages import LANGUAGES, SOURCE_LANGUAGES
+
+TranslationSourceLanguage = Literal[*SOURCE_LANGUAGES]
+TranslationLanguage = Literal[*LANGUAGES]
 TranslationStyle = Literal["natural", "literal", "formal", "simple", "academic"]
 
 
