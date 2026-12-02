@@ -8,6 +8,53 @@ supported 1.0 distribution.
 
 ### Changed
 
+- **One global blur slider (0–10).** Appearance now sets glass blur with a
+  numeric 0–10 slider and a live preview instead of the Off/Subtle/Strong
+  presets. Level 0 removes `backdrop-filter` entirely rather than simulating it
+  with opacity, and every level is driven by one `--blur-glass` token. Hardcoded
+  `backdrop-blur-*` utilities on the translator, assistant, workspace header,
+  dialogs, cards, source overlay and floating chips were replaced with that
+  token, so the setting actually affects every floating surface. Saved
+  `off`/`subtle`/`strong` values are migrated to 0/6/9, and the change applies
+  immediately and persists across restarts.
+- **Translator Advanced options layout.** The Advanced section (custom
+  instructions, cache matching, character limit, chunking and cache controls) now
+  occupies its own space inside a scrollable panel body, with the action row
+  (`Translate`/`Stop`/`Retry with real AI`) pinned below it. Inputs and outputs
+  no longer shrink into each other, long content scrolls internally, and small or
+  resized panels keep the Translate button reachable.
+
+### Added
+
+- **Floating translator in the editor.** A new toolbar button opens a compact,
+  draggable and resizable translator panel over the workspace, so translating no
+  longer means leaving the document. It offers Auto Detect or manual
+  English/Burmese source and target, Natural/Literal/Formal/Simple/Academic
+  styles, optional custom instructions, copy/paste/clear/swap, streaming with
+  Stop, and **Insert into document** which appends the result at the end instead
+  of overwriting existing text. The panel remembers its position, size and
+  minimized state. A new `translation` AI task uses the existing BYOK routing
+  (global default unless a task override exists), keys, limits, paid-confirmation
+  guard and usage ledger.
+- **Local translation cache and history.** Exact and normalized (case, Unicode
+  and whitespace) repeats are answered from the project database with no AI call
+  and a visible **Cache hit**/`Cache miss` badge; near-identical text may reuse a
+  result only when it differs by a few characters, and **Retry with real AI**
+  always bypasses the cache. Long text is translated paragraph by paragraph so
+  each chunk is cached and reused. Entries expire after 30 days and the cache is
+  bounded at 500 items; history can be searched, reused, copied, deleted or
+  cleared independently of the cache. Both live in the project database and
+  travel with a backup.
+- **Translation character limits.** The floating translator counts characters
+  (Unicode code points, the same count Text Reconstruction uses) live in the input
+  against a configurable **Character limit**, 1,000 by default and adjustable to
+  100–20,000 in Advanced options. Text over the limit is refused with a visible
+  warning unless **Translate longer text in parts** is enabled, in which case it is
+  split into ordered parts of at most the limit and each part uses one AI request.
+  Long text is never silently truncated and translation order is preserved.
+
+### Changed
+
 - **Simpler AI task routing.** AI settings now have one **Global default route**
   (provider, model, fallback connection and fallback model) that applies to every
   AI task automatically. Each task shows whether it is **Using default** or

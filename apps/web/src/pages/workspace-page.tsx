@@ -15,6 +15,7 @@ import {
   Trash2,
 } from "lucide-react";
 import {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -31,6 +32,11 @@ import { DownloadBackupDialog } from "@/components/projects/download-backup-dial
 import { AssistantPanel } from "@/components/workspace/assistant-panel";
 import { AssistantPanelContext } from "@/components/workspace/assistant-context";
 import { EditorPanel } from "@/components/workspace/editor-panel";
+import {
+  TranslatorPanelContext,
+  type TranslatorInsertHandler,
+} from "@/components/workspace/translator-context";
+import { TranslatorPanel } from "@/components/workspace/translator-panel";
 import { LocalBackupsDialog } from "@/components/workspace/local-backups-dialog";
 import { ProjectActivityDialog } from "@/components/workspace/project-activity-dialog";
 import { RestorePagesDialog } from "@/components/workspace/restore-pages-dialog";
@@ -54,6 +60,10 @@ import { useAppSettings } from "@/hooks/use-app";
 import { useOpenProject, useProject } from "@/hooks/use-projects";
 import { useFullView } from "@/providers/full-view-context";
 import { readAssistantLayout, writeAssistantLayout } from "@/lib/assistant-layout";
+import {
+  readTranslatorLayout,
+  writeTranslatorLayout,
+} from "@/lib/translator-layout";
 import {
   MAX_SPLIT,
   MIN_SPLIT,
@@ -107,6 +117,38 @@ export function WorkspacePage() {
       toggle: () => setAssistantOpen((current) => !current),
     }),
     [assistantOpen],
+  );
+
+  const [translatorOpen, setTranslatorOpen] = useState(
+    () => readTranslatorLayout().open,
+  );
+
+  useEffect(() => {
+    writeTranslatorLayout({ ...readTranslatorLayout(), open: translatorOpen });
+  }, [translatorOpen]);
+
+  const [translatorInsert, setTranslatorInsert] =
+    useState<TranslatorInsertHandler | null>(null);
+  const registerTranslatorInsert = useCallback(
+    (handler: TranslatorInsertHandler | null) => {
+      setTranslatorInsert(() => handler);
+      return () =>
+        setTranslatorInsert((current: TranslatorInsertHandler | null) =>
+          current === handler ? null : current,
+        );
+    },
+    [],
+  );
+
+  const translatorControls = useMemo(
+    () => ({
+      open: translatorOpen,
+      setOpen: setTranslatorOpen,
+      toggle: () => setTranslatorOpen((current) => !current),
+      insertText: translatorInsert,
+      registerInsert: registerTranslatorInsert,
+    }),
+    [translatorOpen, translatorInsert, registerTranslatorInsert],
   );
   const containerRef = useRef<HTMLDivElement>(null);
   const [renameOpen, setRenameOpen] = useState(false);
@@ -187,8 +229,9 @@ export function WorkspacePage() {
   return (
     <WorkspaceActionsProvider>
       <AssistantPanelContext.Provider value={assistantControls}>
+      <TranslatorPanelContext.Provider value={translatorControls}>
       <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex h-panel shrink-0 items-center gap-1.5 border-b border-border/60 bg-background/40 px-2.5 backdrop-blur-md">
+      <div className="flex h-panel shrink-0 items-center gap-1.5 border-b border-border/60 bg-background/40 px-2.5 glass-blur">
         <Tooltip>
           <TooltipTrigger asChild>
             <Button asChild variant="ghost" size="icon-sm" aria-label={tCommon("actions.back")}>
@@ -374,6 +417,8 @@ export function WorkspacePage() {
         {assistantOpen ? <AssistantPanel projectId={projectId} /> : null}
       </div>
 
+      {translatorOpen ? <TranslatorPanel projectId={projectId} /> : null}
+
       <RenameProjectDialog
         project={project}
         open={renameOpen}
@@ -407,6 +452,7 @@ export function WorkspacePage() {
         onOpenChange={setRestorePagesOpen}
       />
       </div>
+      </TranslatorPanelContext.Provider>
       </AssistantPanelContext.Provider>
     </WorkspaceActionsProvider>
   );

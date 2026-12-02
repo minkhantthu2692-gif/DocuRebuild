@@ -756,7 +756,7 @@ export function EditsDialog({ projectId, page, open, onOpenChange }: EditsDialog
               <div
                 role="status"
                 aria-live="polite"
-                className="pointer-events-none absolute right-3 top-3 z-20 flex items-center gap-1.5 rounded-pill border border-border/60 bg-background/90 px-2 py-1 text-2xs text-muted-foreground shadow-sm backdrop-blur-sm"
+                className="pointer-events-none absolute right-3 top-3 z-20 flex items-center gap-1.5 rounded-pill border border-border/60 bg-background/90 px-2 py-1 text-2xs text-muted-foreground shadow-sm glass-blur-sm"
               >
                 <Spinner className="size-3" />
                 {t("edits.updatingPreview")}

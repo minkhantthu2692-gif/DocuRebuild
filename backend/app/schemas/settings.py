@@ -2,12 +2,14 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 ThemeMode = Literal["system", "light", "dark"]
 AccentName = Literal["indigo", "violet", "blue", "teal", "emerald", "amber", "rose"]
 RadiusStyle = Literal["compact", "soft", "rounded"]
-BlurLevel = Literal["off", "subtle", "strong"]
+# Glass blur intensity, 0 (off) to 10 (strongest).
+LEGACY_BLUR_LEVELS = {"off": 0, "subtle": 6, "strong": 9}
+MAX_BLUR_LEVEL = 10
 Density = Literal["comfortable", "compact"]
 FontSizePreset = Literal["sm", "md", "lg"]
 MotionPreference = Literal["full", "reduced"]
@@ -23,11 +25,26 @@ class AppearanceSettings(BaseModel):
     theme: ThemeMode = "system"
     accent: AccentName = "indigo"
     radius: RadiusStyle = "soft"
-    blur: BlurLevel = "subtle"
+    blur: int = Field(default=6, ge=0, le=MAX_BLUR_LEVEL)
     density: Density = "comfortable"
     font_size: FontSizePreset = "md"
     motion: MotionPreference = "full"
     full_view_on_open: bool = False
+
+    @field_validator("blur", mode="before")
+    @classmethod
+    def _migrate_legacy_blur(cls, value: object) -> int:
+        """Accept the 1.x off/subtle/strong names and clamp stored numbers.
+
+        Settings saved by an older build must keep every other appearance
+        preference, so a legacy blur name is converted instead of failing the
+        whole snapshot validation.
+        """
+        if isinstance(value, str):
+            return LEGACY_BLUR_LEVELS.get(value, 6)
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return 6
+        return max(0, min(MAX_BLUR_LEVEL, int(value)))
 
 
 class AppearancePatch(BaseModel):
@@ -36,7 +53,7 @@ class AppearancePatch(BaseModel):
     theme: ThemeMode | None = None
     accent: AccentName | None = None
     radius: RadiusStyle | None = None
-    blur: BlurLevel | None = None
+    blur: int | None = Field(default=None, ge=0, le=MAX_BLUR_LEVEL)
     density: Density | None = None
     font_size: FontSizePreset | None = None
     motion: MotionPreference | None = None

@@ -1448,7 +1448,7 @@ src/
   model ID manually, marked `source = manual`. Favorites are stored separately so a
   refresh never loses them.
 - A **task route** in `ai_task_routes` maps `ocr_cleanup`, `region_proposals`,
-  `equation_transcription`, `table_structure` and `assistant_chat` to a
+  `equation_transcription`, `table_structure`, `assistant_chat` and `translation` to a
   connection/model pair, with an optional fallback connection/model, temperature,
   timeout and rolling 24-hour request limit. The `default` row is the single global
   default route: it is used by every task that has no connection/model of its own,
@@ -1502,6 +1502,29 @@ src/
   outcome/task filters and joins the project name; a row whose project was deleted
   stays visible with `project_name: null`. The ledger is read-only except for an
   explicit clear action.
+- `POST .../translator/translate` streams a translation through the `translation`
+  task (so the global default route, a task override, keys, limits, paid
+  confirmation and the usage ledger all apply). The request names the source
+  language (`auto`, `en`, `my`), target language, style
+  (`natural`, `literal`, `formal`, `simple`, `academic`) and optional bounded
+  instructions. Auto Detect is local: Burmese script ranges and Latin letters are
+  counted with no model call, and the resolved language is reported in the stream
+  meta. The reply is plain text; the route never rewrites it. Each request
+  carries a `character_limit` (default 1,000, adjustable 100–20,000) and an
+  `allow_chunking` flag. Text over the limit is either split into ordered parts
+  no longer than the limit (paragraph boundaries first, then mid-paragraph) or
+  refused with `422 translation_limit_exceeded`; it is never truncated. Each part
+  is cached and reused independently and the parts are joined with blank lines.
+- Translation cache identity is the normalized source text plus source and target
+  language, style, normalized instructions and the resolved model key. Lookup is a
+  single local SQLite query: an identical source is an `exact` hit, a source equal
+  after Unicode NFKC + case folding + whitespace collapse is a `normalized` hit, and
+  a `similar` hit is allowed only for text that differs by a few characters
+  (sequence-matcher ratio ≥ 0.98 and length within 12%) when the user permits it.
+  A reworded sentence never reuses a cached translation. Entries expire after 30
+  days, the table is bounded at 500 rows, and `bypass_cache` (Retry with real AI)
+  skips lookup while still writing the fresh result. History is a separate table so
+  it can be searched and cleared without affecting cache hits.
 - `POST .../ocr/blocks/{block_id}/ai-suggestions` loads the block and run, refuses
   missing, unfinished or stale OCR results, and sends the **block text only** through
   the `ocr_cleanup` route with a fixed correction prompt. The network call happens
@@ -1557,8 +1580,14 @@ src/
 - All visual values come from CSS custom properties in
   `packages/design-tokens/src/tokens.css` and generated Tailwind utilities
   (`h-panel`, `size-icon-sm`, `text-2xs`, `rounded-pill`, etc.).
-- Appearance settings update root data attributes (`accent`, `radius`, `blur`,
-  `density`, `fontSize`, `motion`) and the `dark` class.
+- Appearance settings update root data attributes (`accent`, `radius`,
+  `blurLevel`, `density`, `fontSize`, `motion`) and the `dark` class.
+- Glass blur is one number, 0–10, applied as `data-blur-level` on the root. The
+  stylesheet maps it to `--blur-glass`; `.glass-panel`, `.glass-strong`,
+  `.glass-blur` and `.glass-blur-sm` all read that token, so no component needs
+  its own `backdrop-blur-*` utility. Level 0 sets `backdrop-filter: none` (not a
+  larger blur or opaque simulation). Legacy `off`/`subtle`/`strong` values are
+  accepted and converted to 0/6/9 on read.
 - The appearance is cached in `localStorage` and applied before React mounts to
   avoid theme flashes; the backend remains the source of truth.
 - UI typography and document typography use separate variables

@@ -122,6 +122,39 @@ function expectAtLeast(value: number, minimum: number, label: string): void {
   expect(value, `${label} is ${value.toFixed(2)}:1`).toBeGreaterThanOrEqual(minimum);
 }
 
+describe("glass blur tokens", () => {
+  const blurLevels = Array.from({ length: 11 }, (_, level) => {
+    const match = new RegExp(
+      `:root\\[data-blur-level="${level}"\\]\\s*\\{([\\s\\S]*?)\\n\\}`,
+    ).exec(css);
+    if (!match) throw new Error(`Blur level ${level} is missing`);
+    const declaration = /--blur-glass:\s*([\d.]+)px/.exec(match[1]);
+    if (!declaration) throw new Error(`Blur level ${level} has no radius`);
+    return Number(declaration[1]);
+  });
+
+  it("maps 0-10 to a strictly rising radius", () => {
+    expect(blurLevels[0]).toBe(0);
+    for (let level = 1; level < blurLevels.length; level += 1) {
+      expect(blurLevels[level]).toBeGreaterThan(blurLevels[level - 1]);
+    }
+  });
+
+  it("removes the backdrop filter entirely at level 0", () => {
+    const off = /:root\[data-blur-level="0"\][^{]*\{([\s\S]*?)\n\}/.exec(css);
+    expect(off?.[1]).toContain("--blur-glass: 0px");
+    expect(css).toMatch(
+      /:root\[data-blur-level="0"\] \.glass-panel,[\s\S]*?backdrop-filter: none;/,
+    );
+  });
+
+  it("routes every glass surface through the shared token", () => {
+    expect(css).toMatch(/\.glass-blur \{[\s\S]*?blur\(var\(--blur-glass\)\)/);
+    expect(css).toMatch(/\.glass-blur-sm \{[\s\S]*?var\(--blur-glass\)/);
+    expect(css).toMatch(/\.glass-panel \{[\s\S]*?var\(--blur-glass\)/);
+  });
+});
+
 describe("design token contrast", () => {
   it("keeps body and muted text readable on both themes", () => {
     for (const [name, tokens] of [

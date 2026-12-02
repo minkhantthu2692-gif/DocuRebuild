@@ -83,6 +83,9 @@ import type {
   ProjectSummary,
   RegionProposals,
   TableProposal,
+  TranslationCacheStats,
+  TranslationHistoryResponse,
+  TranslationRequestInput,
 } from "@docurebuild/shared-types";
 
 import { filenameFromDisposition } from "@/lib/download";
@@ -700,6 +703,60 @@ export const api = {
     request<{ deleted: number }>(`/projects/${projectId}/assistant/cache`, {
       method: "DELETE",
     }),
+
+  listTranslationHistory: (projectId: string, query = "") => {
+    const suffix = query.trim()
+      ? `?query=${encodeURIComponent(query.trim())}`
+      : "";
+    return request<TranslationHistoryResponse>(
+      `/projects/${projectId}/translator/history${suffix}`,
+    );
+  },
+  deleteTranslationHistoryEntry: (projectId: string, entryId: string) =>
+    request<{ ok: boolean }>(
+      `/projects/${projectId}/translator/history/${entryId}`,
+      { method: "DELETE" },
+    ),
+  clearTranslationHistory: (projectId: string) =>
+    request<{ deleted: number }>(`/projects/${projectId}/translator/history`, {
+      method: "DELETE",
+    }),
+  getTranslationCache: (projectId: string) =>
+    request<TranslationCacheStats>(`/projects/${projectId}/translator/cache`),
+  clearTranslationCache: (projectId: string) =>
+    request<{ deleted: number }>(`/projects/${projectId}/translator/cache`, {
+      method: "DELETE",
+    }),
+  /** Open the translation SSE response so the caller owns streaming and stop. */
+  streamTranslation: async (
+    projectId: string,
+    payload: TranslationRequestInput,
+    signal?: AbortSignal,
+  ): Promise<Response> => {
+    let response: Response;
+    try {
+      response = await fetch(
+        `${API_BASE}/projects/${projectId}/translator/translate`,
+        {
+          method: "POST",
+          headers: {
+            Accept: "text/event-stream",
+            "Content-Type": "application/json",
+            ...desktopAuthHeaders(),
+          },
+          body: JSON.stringify(payload),
+          signal,
+        },
+      );
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") throw error;
+      throw new ApiError("network_unreachable", "The local backend is not reachable.", 0);
+    }
+    if (!response.ok) {
+      throw await errorFromResponse(response);
+    }
+    return response;
+  },
   /**
    * Open the assistant SSE response. The caller parses the event stream, so a
    * stop button can abort the same request that is being read.

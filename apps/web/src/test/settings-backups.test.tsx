@@ -16,7 +16,7 @@ const settings = {
     theme: "system" as const,
     accent: "indigo" as const,
     radius: "soft" as const,
-    blur: "subtle" as const,
+    blur: 6,
     density: "comfortable" as const,
     font_size: "md" as const,
     motion: "full" as const,

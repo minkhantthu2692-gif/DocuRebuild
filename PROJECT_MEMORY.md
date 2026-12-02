@@ -187,8 +187,10 @@ switch to the desktop app.
 | History and backup | Complete | Revisions, restore/compare, activity log with CSV/JSON export, verified zip/drbz backup, additive and selective restore, local vault with retention, opt-in scheduled copies |
 | AI (BYOK) | Complete for the supported scope | Local Ollama + custom OpenAI-compatible + 12 cloud adapters, dynamic models, encrypted keys, rotation/failover, one global default route with per-task overrides, limits/budget, consent, metadata-only usage |
 | AI Assistant chat | Complete in the unreleased tree | Resizable editor panel, project-local sessions/history, BYOK streaming with Stop/Retry/Regenerate/Copy, language preference, six editable prompts, validated attachments, local-first semantic response cache with bounded AI matching and paid-call protection |
+| Floating translator | Complete in the unreleased tree | Draggable/resizable editor panel with remembered geometry and minimize, Auto Detect or manual English/Burmese, five styles, optional instructions, streaming/Stop, copy/paste/swap, insert-at-end into the editor, scrollable body with a pinned action row and in-flow expandable Advanced section, live Unicode-aware character count against a configurable per-request limit (1,000 default, 100–20,000), ordered chunking or refusal over the limit (never truncation), project-local exact/normalized/near-identical cache with a visible hit badge and real-AI retry, searchable history; uses the `translation` AI task and the global default route |
 | Desktop distribution | Complete for Windows | Electron + sidecar, token (including API subresource injection), CSP, bundled Tesseract, NSIS installer, data-preserving uninstall, typed-confirmation factory reset |
 | i18n | Complete | English + Burmese, live switching, key parity tests, Unicode-safe |
+| Appearance | Complete in the unreleased tree | Light/dark/system themes, accents, radius, density, text size and motion; one 0–10 glass-blur level drives `--blur-glass` for every floating surface, level 0 removes `backdrop-filter`, legacy off/subtle/strong values migrate to 0/6/9, preview in settings |
 | Form controls and dialogs | Complete | Shared native `Checkbox`/`Switch`/`Radio` primitives, one owner per open dialog, in-place image previews |
 | Full View workspace | Complete in the unreleased tree | Workspace button and `F11` switch native Electron full screen, hiding the taskbar and app status bar; an appearance setting pre-configures workspace opens; app header offers Exit away from the workspace |
 
@@ -265,7 +267,7 @@ see section 11).
 - Keys are write-only: encrypted with Fernet in `secrets/ai_keys.enc`, returned
   only as metadata, never logged, exported or written to the database.
 - Task routes: `ocr_cleanup`, `region_proposals`, `equation_transcription`,
-  `table_structure`, `assistant_chat` and `default`, each with an optional
+  `table_structure`, `assistant_chat`, `translation` and `default`, each with an optional
   fallback, temperature, timeout and 24-hour request limit. `default` is the
   single global default route applied to every task without its own route; a
   task's own row is a custom override and clearing it restores the default.

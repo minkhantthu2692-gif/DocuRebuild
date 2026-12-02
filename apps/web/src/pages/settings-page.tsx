@@ -16,7 +16,7 @@ import {
   Trash2,
   Type,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -24,7 +24,6 @@ import { toast } from "sonner";
 import type {
   AccentName,
   BackupSettings,
-  BlurLevel,
   Density,
   DocumentFont,
   ExportSettings,
@@ -47,6 +46,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SteppedSlider } from "@/components/ui/stepped-slider";
 import {
   Select,
   SelectContent,
@@ -59,6 +59,12 @@ import { Switch } from "@/components/ui/switch";
 import { useApiErrorMessage } from "@/hooks/use-api-error";
 import { useAppMeta, useAppSettings, useHealth, useUpdateSettings } from "@/hooks/use-app";
 import { useOcrCapabilities } from "@/hooks/use-ocr";
+import {
+  DEFAULT_APPEARANCE,
+  MAX_BLUR_LEVEL,
+  applyAppearance,
+  normalizeBlurLevel,
+} from "@/lib/appearance";
 import { formatNumber, resolveLocale } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -124,10 +130,14 @@ export function SettingsPage() {
   const [copied, setCopied] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const [fontLibraryOpen, setFontLibraryOpen] = useState(false);
+  // The slider previews locally while dragging and saves once on release, so a
+  // drag does not fire a settings request for every step.
+  const [blurDraft, setBlurDraft] = useState<number | null>(null);
 
   const settings = settingsQuery.data;
   const appearance = settings?.appearance;
   const language = settings?.language ?? "en";
+  const blurLevel = normalizeBlurLevel(blurDraft ?? appearance?.blur);
   const documentFont = settings?.editor.document_font ?? "serif";
   const locale = resolveLocale(i18n.resolvedLanguage);
   const health = healthQuery.data;
@@ -136,6 +146,11 @@ export function SettingsPage() {
   const exportPrefs = settings?.export ?? DEFAULT_EXPORT;
   const intervalOptions = withCurrentValue(BACKUP_INTERVALS, backupPrefs.interval_hours);
   const keepOptions = withCurrentValue(BACKUP_KEEP_COPIES, backupPrefs.keep_copies);
+
+  useEffect(() => {
+    // The saved value arrived (or changed elsewhere); drop the local preview.
+    setBlurDraft(null);
+  }, [appearance?.blur]);
 
   const ocrReason =
     ocr?.reason &&
@@ -286,17 +301,75 @@ export function SettingsPage() {
 
               <Separator />
 
-              <SettingRow title={t("appearance.blur")} description={t("appearance.blurDescription")}>
-                <SegmentedControl
-                  label={t("appearance.blur")}
-                  value={appearance?.blur ?? "subtle"}
-                  onValueChange={(value) => change({ appearance: { blur: value as BlurLevel } })}
-                  options={[
-                    { value: "off", label: t("appearance.blurValues.off") },
-                    { value: "subtle", label: t("appearance.blurValues.subtle") },
-                    { value: "strong", label: t("appearance.blurValues.strong") },
-                  ]}
-                />
+              <SettingRow
+                stacked
+                title={t("appearance.blur")}
+                description={t("appearance.blurDescription")}
+              >
+                <div className="space-y-3">
+                  <div className="flex items-center gap-4">
+                    <div className="min-w-0 flex-1">
+                      <SteppedSlider
+                        value={blurLevel}
+                        min={0}
+                        max={MAX_BLUR_LEVEL}
+                        step={1}
+                        ariaLabel={t("appearance.blur")}
+                        ariaValueText={t("appearance.blurValue", {
+                          level: blurLevel,
+                        })}
+                        onValueChange={(next) => {
+                          const level = normalizeBlurLevel(next);
+                          setBlurDraft(level);
+                          applyAppearance({
+                            ...(settings?.appearance ?? DEFAULT_APPEARANCE),
+                            blur: level,
+                          });
+                        }}
+                        onValueCommit={(next) =>
+                          change({
+                            appearance: { blur: normalizeBlurLevel(next) },
+                          })
+                        }
+                      />
+                      <div
+                        aria-hidden="true"
+                        className="flex justify-between px-0.5 text-2xs tabular-nums text-muted-foreground/70"
+                      >
+                        <span>0</span>
+                        <span>{MAX_BLUR_LEVEL}</span>
+                      </div>
+                    </div>
+                    <span
+                      role="status"
+                      aria-live="polite"
+                      className="flex shrink-0 items-baseline gap-1 rounded-lg border border-border/70 bg-background/60 px-2.5 py-1 shadow-sm"
+                    >
+                      <span className="text-sm font-semibold tabular-nums text-foreground">
+                        {blurLevel}
+                      </span>
+                      <span className="text-2xs tabular-nums text-muted-foreground">
+                        / {MAX_BLUR_LEVEL}
+                      </span>
+                    </span>
+                  </div>
+
+                  <div
+                    aria-hidden="true"
+                    className="relative h-20 overflow-hidden rounded-lg border border-border/70 bg-gradient-to-br from-primary/45 via-info/35 to-accent"
+                  >
+                    <div className="glass-panel absolute inset-x-3 top-3 rounded-md px-2 py-1.5">
+                      <p className="text-2xs font-medium">{t("appearance.blurPreview")}</p>
+                      <p className="text-2xs text-muted-foreground">
+                        {t("appearance.blurPreviewHint")}
+                      </p>
+                    </div>
+                  </div>
+
+                  <p className="text-2xs leading-relaxed text-muted-foreground">
+                    {t("appearance.blurHint")}
+                  </p>
+                </div>
               </SettingRow>
 
               <Separator />

@@ -268,18 +268,26 @@
   --radius: 1.05rem;
 }
 
-:root[data-blur="off"] {
+/*
+ * One global blur level (0-10) drives every glass surface. Level 0 removes the
+ * backdrop filter entirely instead of faking it with more opaque colour, so the
+ * expensive compositing work is skipped as well.
+ */
+:root[data-blur-level="0"] {
   --blur-glass: 0px;
   --glass-opacity: 0.97;
   --glass-strong-opacity: 1;
 }
-:root[data-blur="subtle"] {
-  --blur-glass: 18px;
-}
-:root[data-blur="strong"] {
-  --blur-glass: 30px;
-  --glass-opacity: 0.6;
-}
+:root[data-blur-level="1"] { --blur-glass: 2px; }
+:root[data-blur-level="2"] { --blur-glass: 4px; }
+:root[data-blur-level="3"] { --blur-glass: 7px; }
+:root[data-blur-level="4"] { --blur-glass: 10px; }
+:root[data-blur-level="5"] { --blur-glass: 14px; }
+:root[data-blur-level="6"] { --blur-glass: 18px; }
+:root[data-blur-level="7"] { --blur-glass: 22px; }
+:root[data-blur-level="8"] { --blur-glass: 26px; }
+:root[data-blur-level="9"] { --blur-glass: 30px; }
+:root[data-blur-level="10"] { --blur-glass: 36px; }
 
 :root[data-density="compact"] {
   --control-height-sm: 1.75rem;
@@ -334,6 +342,26 @@
   -webkit-backdrop-filter: blur(calc(var(--blur-glass) * 1.2)) saturate(150%);
   backdrop-filter: blur(calc(var(--blur-glass) * 1.2)) saturate(150%);
   border: 1px solid hsl(var(--border) / var(--glass-border-opacity));
+}
+
+/* Blur only, for elements that own their background colour. Keeps one switch
+   in charge of every floating surface instead of per-component utilities. */
+.glass-blur {
+  -webkit-backdrop-filter: blur(var(--blur-glass)) saturate(140%);
+  backdrop-filter: blur(var(--blur-glass)) saturate(140%);
+}
+
+.glass-blur-sm {
+  -webkit-backdrop-filter: blur(calc(var(--blur-glass) * 0.35)) saturate(130%);
+  backdrop-filter: blur(calc(var(--blur-glass) * 0.35)) saturate(130%);
+}
+
+:root[data-blur-level="0"] .glass-panel,
+:root[data-blur-level="0"] .glass-strong,
+:root[data-blur-level="0"] .glass-blur,
+:root[data-blur-level="0"] .glass-blur-sm {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 .app-ambient {

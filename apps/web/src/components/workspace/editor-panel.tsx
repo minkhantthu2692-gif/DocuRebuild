@@ -20,6 +20,7 @@ import {
   Hash,
   History,
   Italic,
+  Languages,
   List,
   ListOrdered,
   Link2,
@@ -117,6 +118,7 @@ import { tableInsertionContent } from "@/lib/table-insertion";
 import { countCharacters, countWords } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import { useAssistantPanel } from "./assistant-context";
+import { useTranslatorPanel } from "./translator-context";
 import { DocumentLayoutDialog } from "./document-layout-dialog";
 import { EditorTableMenu } from "./editor-table-menu";
 import { FontLibraryDialog } from "./font-library-dialog";
@@ -185,6 +187,11 @@ export function EditorPanel({ projectId, className }: EditorPanelProps) {
   const { t: tCommon } = useTranslation("common");
   const locale = resolveLocale(i18n.resolvedLanguage);
   const { open: assistantOpen, toggle: toggleAssistant } = useAssistantPanel();
+  const {
+    open: translatorOpen,
+    toggle: toggleTranslator,
+    registerInsert: registerTranslatorInsert,
+  } = useTranslatorPanel();
 
   const documentQuery = useDocument(projectId);
   const settingsQuery = useAppSettings();
@@ -303,6 +310,21 @@ export function EditorPanel({ projectId, className }: EditorPanelProps) {
       if (previousLabel !== null) editor.view.dom.setAttribute("aria-label", previousLabel);
     };
   }, [editor, initialized, t]);
+
+  // The floating translator appends its result at the end of the document, so
+  // existing text is never replaced and autosave records the change normally.
+  useEffect(() => {
+    if (!editor) return undefined;
+    return registerTranslatorInsert((text) => {
+      const trimmed = text.trim();
+      if (!trimmed) return;
+      editor
+        .chain()
+        .focus("end")
+        .insertContent(ocrInsertionContent(trimmed, null))
+        .run();
+    });
+  }, [editor, registerTranslatorInsert]);
 
   useEffect(() => {
     if (!editor || !initialized || !insertion) return;
@@ -1267,6 +1289,17 @@ export function EditorPanel({ projectId, className }: EditorPanelProps) {
           icon={Sparkles}
           active={assistantOpen}
           onClick={toggleAssistant}
+        />
+
+        <ToolbarButton
+          label={
+            translatorOpen
+              ? t("editor.translator.close")
+              : t("editor.translator.open")
+          }
+          icon={Languages}
+          active={translatorOpen}
+          onClick={toggleTranslator}
         />
       </div>
 

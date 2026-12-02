@@ -17,7 +17,8 @@ export type AccentName =
   | "amber"
   | "rose";
 export type RadiusStyle = "compact" | "soft" | "rounded";
-export type BlurLevel = "off" | "subtle" | "strong";
+/** Global glass blur intensity, 0 (off) to 10 (strongest). */
+export type BlurLevel = number;
 export type Density = "comfortable" | "compact";
 export type FontSizePreset = "sm" | "md" | "lg";
 export type MotionPreference = "full" | "reduced";
@@ -551,7 +552,8 @@ export type AiTaskId =
   | "region_proposals"
   | "equation_transcription"
   | "table_structure"
-  | "assistant_chat";
+  | "assistant_chat"
+  | "translation";
 
 /** "default" is the fallback route used by tasks without their own route. */
 export type AiRouteTask = AiTaskId | "default";
@@ -668,6 +670,102 @@ export type AssistantStreamEvent =
   | { type: "delta"; text: string }
   | AssistantStreamDone
   | AssistantStreamError;
+
+export type TranslationSourceLanguage = "auto" | "en" | "my";
+export type TranslationLanguage = "en" | "my";
+export type TranslationStyle =
+  | "natural"
+  | "literal"
+  | "formal"
+  | "simple"
+  | "academic";
+
+/** How a cached translation matched; "partial" means only some chunks hit. */
+export type TranslationCacheMode =
+  | "exact"
+  | "normalized"
+  | "similar"
+  | "partial"
+  | "miss";
+
+export interface TranslationRequestInput {
+  text: string;
+  source_language: TranslationSourceLanguage;
+  target_language: TranslationLanguage;
+  style: TranslationStyle;
+  instructions?: string;
+  connection_id?: string | null;
+  model_id?: string | null;
+  bypass_cache?: boolean;
+  allow_similar?: boolean;
+  /** Per-request size guard; longer text is split, never truncated. */
+  character_limit?: number;
+  allow_chunking?: boolean;
+  confirm_paid?: boolean;
+}
+
+export interface TranslationHistoryEntry {
+  id: string;
+  source_text: string;
+  translated_text: string;
+  source_language: TranslationSourceLanguage;
+  detected_language: string;
+  target_language: TranslationLanguage;
+  style: TranslationStyle;
+  instructions: string;
+  provider: string | null;
+  model: string | null;
+  cached: boolean;
+  created_at: string;
+}
+
+export interface TranslationHistoryResponse {
+  entries: TranslationHistoryEntry[];
+}
+
+export interface TranslationCacheStats {
+  entries: number;
+  limit: number;
+  ttl_days: number;
+}
+
+export interface TranslationStreamMeta {
+  type: "meta";
+  cached: boolean;
+  cache_mode: TranslationCacheMode;
+  cached_chunks: number;
+  chunks: number;
+  characters: number;
+  character_limit: number;
+  detected_language: string;
+  source_language: string;
+  target_language: string;
+  provider?: string | null;
+  model?: string | null;
+}
+
+export interface TranslationStreamDone {
+  type: "done";
+  cached: boolean;
+  cache_mode: TranslationCacheMode;
+  provider?: string | null;
+  model?: string | null;
+  input_tokens?: number | null;
+  output_tokens?: number | null;
+  entry?: TranslationHistoryEntry;
+}
+
+export interface TranslationStreamError {
+  type: "error";
+  code: string;
+  message: string;
+}
+
+export type TranslationStreamEvent =
+  | TranslationStreamMeta
+  | { type: "delta"; text: string }
+  | TranslationStreamDone
+  | TranslationStreamError;
 export type AiUsageOutcome = "success" | "error";
 export type AiTask = "ocr_cleanup";
 

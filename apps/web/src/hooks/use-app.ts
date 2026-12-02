@@ -38,7 +38,7 @@ function mergeSettings(current: AppSettings | undefined, patch: SettingsPatch): 
       theme: "system",
       accent: "indigo",
       radius: "soft",
-      blur: "subtle",
+      blur: 6,
       density: "comfortable",
       font_size: "md",
       motion: "full",

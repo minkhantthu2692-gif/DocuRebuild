@@ -1620,7 +1620,7 @@ export function SourcePanel({ projectId, className, onContentInserted }: SourceP
       ) : null}
 
       {dragging ? (
-        <div className="pointer-events-none absolute inset-0 z-panel flex items-center justify-center bg-background/70 backdrop-blur-sm">
+        <div className="pointer-events-none absolute inset-0 z-panel flex items-center justify-center bg-background/70 glass-blur-sm">
           <div className="flex flex-col items-center gap-2 rounded-xl border-2 border-dashed border-primary/60 bg-card/90 px-8 py-6 text-center shadow-lg">
             <Upload className="size-icon-lg text-primary" />
             <p className="text-sm font-semibold">

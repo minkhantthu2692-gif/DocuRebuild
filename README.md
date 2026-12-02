@@ -132,6 +132,21 @@ is needed only for optional cloud AI providers; everything else works offline.
   was created. Remote endpoints require explicit consent and HTTPS, paid routes ask
   for confirmation before every action, and no AI output becomes document content
   automatically.
+- **Floating translator** — a toolbar button opens a compact translator panel over
+  the workspace that can be dragged, resized, minimized and remembered between
+  sessions. Choose Auto Detect or English/Burmese in each direction, a
+  Natural/Literal/Formal/Simple/Academic style, optional custom instructions, and
+  copy, paste, swap or clear with one click. A live character count tracks each
+  request against a configurable **Character limit** (1,000 by default); longer
+  text is either split into ordered parts or refused with a warning, never
+  silently truncated. Results stream and can be stopped;
+  **Insert into document** appends the translation at the end of the editor without
+  overwriting anything. Repeat translations come from a project-local cache with a
+  visible **Cache hit**/`Cache miss` badge and **Retry with real AI**; only exact,
+  normalized or near-identical text reuses a result, so reworded text is never
+  substituted. History can be searched, reused, copied, deleted or cleared
+  independently of the cache. The translator uses your existing BYOK connection and
+  the `translation` AI task, so the global default route and its limits apply.
 - **Region extraction (manual + suggestions)** — drag a rectangle on the source page
   or type its source-pixel coordinates, then crop a figure, table or equation
   region. Crops are stored as immutable project assets, can be captioned, verified
@@ -271,7 +286,8 @@ is needed only for optional cloud AI providers; everything else works offline.
   document text and OCR output are never copied into the log. The list can be
   filtered, searched and exported as CSV or JSON without uploading anything.
 - **Appearance and language** — light/dark/system themes, accent colours, radius,
-  blur, density, text size, reduced motion, and live English/Burmese switching.
+  a single 0–10 glass-blur level with a live preview, density, text size, reduced
+  motion, and live English/Burmese switching.
 - **Local-only defaults** — no account, no cloud database and no telemetry. An
   outbound request happens only when you explicitly test a connection or run an AI
   action through a route you configured. Local routes need no internet access, and

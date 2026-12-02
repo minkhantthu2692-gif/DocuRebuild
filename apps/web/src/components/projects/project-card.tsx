@@ -68,7 +68,7 @@ export function ProjectCard({
     return (
       <article
         className={cn(
-          "group relative overflow-hidden rounded-xl border bg-card/70 shadow-sm backdrop-blur-md transition-all duration-base",
+          "group relative overflow-hidden rounded-xl border bg-card/70 shadow-sm glass-blur transition-all duration-base",
           selected
             ? "border-primary/70 ring-2 ring-primary/30"
             : "border-border/70 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md",
@@ -99,7 +99,7 @@ export function ProjectCard({
   }
 
   return (
-    <article className="group relative overflow-hidden rounded-xl border border-border/70 bg-card/70 shadow-sm backdrop-blur-md transition-all duration-base hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md">
+    <article className="group relative overflow-hidden rounded-xl border border-border/70 bg-card/70 shadow-sm glass-blur transition-all duration-base hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md">
       <Link
         to={`/projects/${project.id}`}
         className="focus-ring block rounded-xl p-4 pb-3 outline-none sm:p-5"

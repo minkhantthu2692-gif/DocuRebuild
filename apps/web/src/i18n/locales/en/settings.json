@@ -38,12 +38,11 @@
       "rounded": "Rounded"
     },
     "blur": "Glass blur",
-    "blurDescription": "Transparency and blur on panels and dialogs.",
-    "blurValues": {
-      "off": "Off",
-      "subtle": "Subtle",
-      "strong": "Strong"
-    },
+    "blurDescription": "One blur level for every floating panel, card and dialog overlay.",
+    "blurValue": "{{level}} / 10",
+    "blurHint": "0 turns backdrop blur off completely. Changes apply immediately and are saved with the other appearance settings.",
+    "blurPreview": "Preview",
+    "blurPreviewHint": "Floating surfaces blur what is behind them.",
     "density": "Interface density",
     "densityDescription": "Controls the height of toolbars and form fields.",
     "densityValues": {
@@ -354,7 +353,8 @@
       "region_proposals": "Region proposals",
       "equation_transcription": "Equation transcription",
       "table_structure": "Table reading",
-      "assistant_chat": "AI assistant chat"
+      "assistant_chat": "AI assistant chat",
+      "translation": "AI translator"
     },
     "history": {
       "title": "AI usage history",
