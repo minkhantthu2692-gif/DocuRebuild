@@ -396,9 +396,10 @@ src/
   ignored while the dialog is open or the editor is read-only.
 - The editor extension list is defined once in `lib/editor-extensions.ts` and used
   by both the React editor and the tests, so a node cannot work in a test while
-  being absent from the real editor. StarterKit, text alignment, the figure node,
-  the inline-image node, the block and inline equation nodes, the placeholder and
-  `TableKit` live there.
+  being absent from the real editor. StarterKit, text alignment, text style,
+  colour/highlight, paragraph shading, the figure node, the inline-image node,
+  the block and inline equation nodes, the placeholder and `TableKit` live
+  there.
 - A best-effort flush runs when leaving the workspace. It complements the document
   version history but is not a substitute for a project backup.
 - Imports start a job and poll it every 500 ms while active. The progress panel
@@ -956,6 +957,27 @@ src/
 - No font bytes, font catalogue or import file name is written to logs, the AI
   usage ledger or history events; only the document's own `fontFamily` value is
   stored with the document.
+
+### Colours
+
+- Text colour and highlight live on the existing `textStyle` mark as `color` and
+  `backgroundColor`, so they never replace a run's `fontFamily`. Paragraph and
+  heading shading live on the block as a `shading` attribute, which lets Word and
+  PDF write a real paragraph background rather than a text span.
+- The toolbar opens one compact popover for each mode. It shows a five-row theme
+  palette, ten standard colours, the ten most recently used colours
+  (`docurebuild.editor.recent-colors` in local storage), and custom HEX/RGB
+  entry. The trigger draws a colour bar for the current selection and the panel
+  marks the selected swatch.
+- Values are stored canonically as `#rrggbb`. The shared parser also accepts
+  `#rgb` and `rgb()`/`rgba()` so colours pasted from other editors still match.
+  Export re-validates every value with a strict HEX/RGB parser and ignores
+  anything else, so document JSON cannot inject CSS or markup.
+- Markdown writes text colour and highlight as an inline
+  `<span style="color: …; background-color: …">`; Word writes run `w:color` and
+  `w:shd` plus paragraph `w:pPr/w:shd`; PDF applies the equivalent CSS; plain
+  text intentionally carries no colour. Copy/paste and save/reopen round-trip
+  through the same HTML and JSON attributes.
 
 ### Document export
 

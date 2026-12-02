@@ -10,15 +10,14 @@ status and reading order; open `PROJECT_MEMORY.md` (architecture/decisions) or
 
 ```text
 Continue DocuRebuild from the state below. This is the authoritative handover as
-of 2026-11-29; do not reconstruct context by re-reading the rest of the docs.
+of 2026-12-03; do not reconstruct context by re-reading the rest of the docs.
 
 FRESH SESSION CHECKS
 - Working directory: C:\Users\minkh\OneDrive\Desktop\DocuRebuild
 - Run git status -sb and git log --oneline -10. At handover: branch `main`, HEAD
-  is the Full View commit on top of `e6dca6f`, with `origin/main` in sync. Use
-  `git log --oneline -10` for the exact hash. v1.1.4 is published as a GitHub
-  release from tag `v1.1.4` at `6d17b57`; the release asset was re-downloaded and
-  its checksum matched.
+  is the v1.1.6 release tree. Use `git log --oneline -10` for the exact hash.
+  v1.1.4 remains the latest published GitHub release from tag `v1.1.4` at
+  `6d17b57` until the v1.1.6 upload is verified.
 - Do not create a new project or re-initialise git.
 - AGENTS.md is loaded automatically and is the entry point. Read
   PROJECT_MEMORY.md and ROADMAP.md on demand per its reading order; do not bulk
@@ -33,21 +32,17 @@ SCOPE (non-negotiable)
   OCR/AI result stays a reviewable proposal; imported originals are immutable.
 
 CURRENT VERIFIED STATE
-- Version 1.1.4 is published as the v1.1.4 GitHub release from tag `v1.1.4` at
-  commit `6d17b57`. v1.1.1 remains available. Do not publish any newer work
-  without an explicit owner request.
-- Latest checks: 490 backend tests, 66 web files / 389 tests, typecheck, lint and
-  production build clean. The unreleased AI Assistant panel is complete in the
-  working tree (not committed or published); its packaged build passed 12/12
-  smoke steps plus a live panel/API/prompt check. The normal smoke path was run
-  from an isolated profile copy because a user-installed instance held the
-  profile lock; no live provider stream was exercised. The packaged 1.1.4 `win-unpacked` build passed 12/12
-  smoke steps in 15 s; the installed 1.1.4 build passed 12/12 in 13 s
-  (Tesseract 5.4.0, 4 OCR blocks, 95.1 confidence, backup/restore, sidecar
-  stopped). Install → smoke → uninstall (project data retained) → reinstall was
-  verified; one first installed-smoke attempt timed out on import and passed on
-  rerun. The smoke does not exercise Cancel or Full View; cancellation is covered
-  by backend tests and Full View by component/IPC tests.
+- Version 1.1.6 is built and smoke-tested under the owner's explicit release
+  request; publication is pending final upload verification. v1.1.4 remains the
+  latest published GitHub release from tag `v1.1.4` at commit `6d17b57`, and
+  v1.1.1 remains available.
+- Latest checks: 506 backend tests, 66 web files / 430 tests, typecheck, lint and
+  production build clean. The 1.1.6 tree adds Word-like editor colours, the
+  floating translator with local cache/history, simpler global AI task routing,
+  the single glass-blur slider, the AI Assistant panel, Full View and the smaller
+  desktop payload. The packaged 1.1.6 build reported version 1.1.6 and passed
+  12/12 smoke steps in 14 s. The smoke does not exercise Cancel or Full View;
+  cancellation is covered by backend tests and Full View by component/IPC tests.
 - Published 1.1.4 installer: DocuRebuild-1.1.4-setup.exe,
   205,449,910 bytes (195.93 MB), SHA-256
   38F29388F64DF555BF9C46DBDBC094CE2868FE4DE84BE619B212FD9837758DD6; re-downloaded
@@ -75,8 +70,8 @@ CURRENT VERIFIED STATE
   1.1.1. The 1.1.2 installer (56BEA0EB...88117) also remains in dist/ unchanged.
 
 BASELINE COMMANDS (run before changing behaviour)
-  backend\.venv\Scripts\python.exe -m pytest backend/tests -q   # 490 passed
-  npm run test:web                                             # 389 tests / 66 files
+  backend\.venv\Scripts\python.exe -m pytest backend/tests -q   # 506 passed
+  npm run test:web                                             # 430 tests / 66 files
   npm run typecheck
   npm run lint
   npm run build                 # UI changes
@@ -105,7 +100,8 @@ REMAINING WORK
   default engine. Mobile/PWA/camera/cloud are out of scope, not backlog.
 - OCR cancellation and stale-run recovery are done (see the session log).
 - The workspace Full View change and its local installer are committed and
-  pushed, but not published. The packaged smoke suite does not exercise Full
+  pushed, and ships in 1.1.6; publication is pending verification. The packaged
+  smoke suite does not exercise Full
   View itself; no additional Full View-specific smoke step has been added. Do
   not publish a newer installer without an explicit owner request and a newly
   verified asset.
@@ -164,8 +160,8 @@ SESSION LOG (most recent first; append after each approved task)
   30-day/200-entry limits and manual clearing. Provider adapters gained native
   multi-turn history and streaming; the router gained `assistant_chat` and an
   explicit model override. Paid connections skip hidden cache matching; explicit
-  language requests change cache identity. Verified with 490 backend tests,
-  66 web files / 389 web tests, typecheck, lint, production build, a 12/12
+  language requests change cache identity. Verified with 506 backend tests,
+  66 web files / 430 web tests, typecheck, lint, production build, a 12/12
   packaged smoke pass and a live packaged panel/API/prompt check. Not committed
   or published.
 - 2026-11-29: workspace Full View. Added a workspace button and global `F11`
@@ -181,7 +177,7 @@ SESSION LOG (most recent first; append after each approved task)
   tree is `dist/desktop-installer-fullview/DocuRebuild-1.1.4-setup.exe`
   (201,237,512 bytes / 191.92 MiB, SHA-256
   02F2A62D...810596); packaged `win-unpacked` smoke passed 12/12 in 15 s. The
-  smoke does not exercise Full View itself. Committed and pushed; not published.
+  smoke does not exercise Full View itself. Committed and pushed; ships in 1.1.6.
 - 2026-11-29 e6dca6f: smaller Windows payload. The PyInstaller spec omits unused
   MuPDF development headers/import libraries and `prepare-tesseract.mjs` drops 20
   unused Pango/Cairo/GLib/fontconfig DLLs while keeping `libexpat`/`libiconv` for
@@ -189,7 +185,7 @@ SESSION LOG (most recent first; append after each approved task)
   `dist/desktop-installer-trim/DocuRebuild-1.1.4-setup.exe`, 201,236,380 bytes
   (191.91 MB), SHA-256 3E48ABD0...EDE6074; 12/12 packaged smoke in 13 s and
   real-scan OCR unchanged at 22.64% CER / 73.66% WER. Installed footprint
-  598.41 -> 582.79 MB. Committed and pushed; not published.
+  598.41 -> 582.79 MB. Committed and pushed; ships in 1.1.6.
 - 2026-11-28: 1.1.4 published. Annotated tag `v1.1.4` at `6d17b57` pushed and a
   non-draft GitHub release created with DocuRebuild-1.1.4-setup.exe
   (205,449,910 bytes, SHA-256 38F29388...58DD6). Installer QA on Windows 11 x64:

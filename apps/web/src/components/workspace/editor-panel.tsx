@@ -6,6 +6,7 @@ import {
   AlignJustify,
   AlignLeft,
   AlignRight,
+  Baseline,
   Bold,
   Captions,
   CaseSensitive,
@@ -18,6 +19,7 @@ import {
   Download,
   FileText,
   Hash,
+  Highlighter,
   History,
   Italic,
   Languages,
@@ -25,6 +27,7 @@ import {
   ListOrdered,
   Link2,
   NotebookPen,
+  PaintBucket,
   Parentheses,
   Quote,
   Redo2,
@@ -78,6 +81,12 @@ import { useDocument, useSaveDocument } from "@/hooks/use-document";
 import { useFonts } from "@/hooks/use-fonts";
 import { api } from "@/lib/api";
 import { saveBlob } from "@/lib/download";
+import {
+  addRecentColor,
+  loadRecentColors,
+  normalizeColor,
+  saveRecentColors,
+} from "@/lib/editor-color";
 import { createEditorExtensions } from "@/lib/editor-extensions";
 import {
   createEquationId,
@@ -119,6 +128,7 @@ import { countCharacters, countWords } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import { useAssistantPanel } from "./assistant-context";
 import { useTranslatorPanel } from "./translator-context";
+import { ColorPickerPopover } from "./color-picker-popover";
 import { DocumentLayoutDialog } from "./document-layout-dialog";
 import { EditorTableMenu } from "./editor-table-menu";
 import { FontLibraryDialog } from "./font-library-dialog";
@@ -224,6 +234,7 @@ export function EditorPanel({ projectId, className }: EditorPanelProps) {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [layoutOpen, setLayoutOpen] = useState(false);
   const [fontOpen, setFontOpen] = useState(false);
+  const [recentColors, setRecentColors] = useState<string[]>(() => loadRecentColors());
   const [fontLoadMissing, setFontLoadMissing] = useState<string[]>([]);
   const [figureSelection, setFigureSelection] = useState<SelectedFigure | null>(null);
   const [figureOpen, setFigureOpen] = useState(false);
@@ -836,6 +847,14 @@ export function EditorPanel({ projectId, className }: EditorPanelProps) {
   const currentFontFamily = editor
     ? sanitizeFontFamily(editor.getAttributes("textStyle").fontFamily)
     : "";
+  const currentTextColor = normalizeColor(editor?.getAttributes("textStyle").color);
+  const currentHighlightColor = normalizeColor(
+    editor?.getAttributes("textStyle").backgroundColor,
+  );
+  const currentParagraphShading = normalizeColor(
+    editor?.getAttributes("paragraph").shading ??
+      editor?.getAttributes("heading").shading,
+  );
   // The stored JSON is the source of truth, so a restored document or a paste
   // is checked with the same walk the exporters use. `revision` and
   // `initialized` only exist to recompute after each edit; the body does not
@@ -891,6 +910,14 @@ export function EditorPanel({ projectId, className }: EditorPanelProps) {
     },
     [editor, fontsQuery.data],
   );
+
+  const rememberColor = useCallback((color: string) => {
+    setRecentColors((colors) => {
+      const next = addRecentColor(colors, color);
+      saveRecentColors(next);
+      return next;
+    });
+  }, []);
 
   return (
     <section className={cn("flex h-full min-h-0 flex-col bg-background/20", className)}>
@@ -1136,6 +1163,41 @@ export function EditorPanel({ projectId, className }: EditorPanelProps) {
           active={editor?.isActive("strike")}
           disabled={!editor?.isEditable}
           onClick={() => editor?.chain().focus().toggleStrike().run()}
+        />
+        <ColorPickerPopover
+          mode="text"
+          icon={Baseline}
+          label={t("editor.color.text")}
+          value={currentTextColor}
+          disabled={!editor?.isEditable}
+          recent={recentColors}
+          onApply={(color) => editor?.chain().focus().setColor(color).run()}
+          onRemember={rememberColor}
+          onReset={() => editor?.chain().focus().unsetColor().run()}
+        />
+        <ColorPickerPopover
+          mode="highlight"
+          icon={Highlighter}
+          label={t("editor.color.highlight")}
+          value={currentHighlightColor}
+          disabled={!editor?.isEditable}
+          recent={recentColors}
+          onApply={(color) => editor?.chain().focus().setBackgroundColor(color).run()}
+          onRemember={rememberColor}
+          onReset={() => editor?.chain().focus().unsetBackgroundColor().run()}
+        />
+        <ColorPickerPopover
+          mode="shade"
+          icon={PaintBucket}
+          label={t("editor.color.shading")}
+          value={currentParagraphShading}
+          disabled={!editor?.isEditable}
+          recent={recentColors}
+          onApply={(color) =>
+            editor?.chain().focus().setParagraphShading(color).run()
+          }
+          onRemember={rememberColor}
+          onReset={() => editor?.chain().focus().unsetParagraphShading().run()}
         />
         <ToolbarButton
           label={t("editor.superscript")}

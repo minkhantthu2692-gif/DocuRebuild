@@ -4,13 +4,15 @@ This is the durable context file for DocuRebuild. A new AI agent (or a new human
 developer) should be able to read this document and `AGENTS.md`, clone the
 repository, run the checks and continue work without any previous conversation.
 
-Last updated: 2026-11-29 (v1.1.5 built, smoke-tested, committed and pushed from
-the current tree; it adds the AI Assistant panel, workspace Full View, the
-source-viewer Hand tool and a smaller desktop payload on top of the published
-v1.1.4 release from tag `v1.1.4` at commit `6d17b57`. v1.1.4 remains the latest
-published release and carries OCR cancellation, stale-run recovery and the
-equation-extraction LaTeX normalisation; v1.1.1 remains available with the
-desktop E2E smoke suite verified. Optional tasks evaluated: region proposals
+Last updated: 2026-12-03 (v1.1.6 built and smoke-tested from the current tree;
+it adds Word-like editor colours, the floating translator with its local cache
+and history, simpler global AI task routing and the single glass-blur slider on
+top of the AI Assistant panel, workspace Full View, the source-viewer Hand tool
+and the smaller desktop payload added in 1.1.5. v1.1.4 remains the latest
+published release until the v1.1.6 upload is verified; v1.1.4 carries OCR
+cancellation, stale-run recovery and the equation-extraction LaTeX
+normalisation, and v1.1.1 remains available with the desktop E2E smoke suite
+verified. Optional tasks evaluated: region proposals
 kept derived with a read-only cross-page review (§10 item 16), provider quota
 report-only (§10 item 17), platform posture (§10 item 18); installer footprint
 trimmed and verified (§10 item 19); PaddleOCR evaluated with a benchmark-backed
@@ -183,7 +185,7 @@ switch to the desktop app.
 | Table proposals | Complete for the supported scope | Word-box grids, page-level row-block grouping, PDF/raster drawn rules with merged cells, nested drawn grids linked to a parent cell as separate reviewable tables, review/edit/acknowledge before insert |
 | Element extraction | Complete | Manual crops, local region text, PDF image/vector and raster ink proposals (including opaque-PDF rendered-page figures), figure/table/equation insertion, verification, repair; page-wide figure proposals scored against ground truth (precision/recall 1.00 on the controlled corpus, `docs/figure-detection.md`); page-wide equation proposals from OCR equation blocks in reading order |
 | Equations | Complete for the supported scope | Typed LaTeX with offline KaTeX, numbering, cross-references, Word OMML, reviewed equation-crop insertion and optional vision transcription |
-| Editor and export | Complete | Headings, lists, quotes, code, links, find/replace, tables, figures, inline images, equations, footnotes, headers/footers; Markdown/TXT/DOCX/PDF export |
+| Editor and export | Complete | Headings, lists, quotes, code, links, find/replace, tables, figures, inline images, equations, footnotes, headers/footers, text colour, highlight, paragraph shading with theme/standard/recent/custom HEX or RGB colours; Markdown/TXT/DOCX/PDF export |
 | History and backup | Complete | Revisions, restore/compare, activity log with CSV/JSON export, verified zip/drbz backup, additive and selective restore, local vault with retention, opt-in scheduled copies |
 | AI (BYOK) | Complete for the supported scope | Local Ollama + custom OpenAI-compatible + 12 cloud adapters, dynamic models, encrypted keys, rotation/failover, one global default route with per-task overrides, limits/budget, consent, metadata-only usage |
 | AI Assistant chat | Complete in the unreleased tree | Resizable editor panel, project-local sessions/history, BYOK streaming with Stop/Retry/Regenerate/Copy, language preference, six editable prompts, validated attachments, local-first semantic response cache with bounded AI matching and paid-call protection |
@@ -540,20 +542,23 @@ secret scan.
 
 ## 13. Release state
 
-- Version 1.1.5 everywhere (root, web, desktop, design-tokens, shared-types,
+- Version 1.1.6 everywhere (root, web, desktop, design-tokens, shared-types,
   `backend/app/__init__.py` and `backend/pyproject.toml`). The build is committed
-  and pushed on `main`; it is **not published**. License AGPL-3.0-or-later.
+  and pushed on `main`; release publication is pending final upload
+  verification. License AGPL-3.0-or-later.
 - `main` contains the four `02_SHOULD_HAVE` commits, the quick-win audit, the
   optional evaluations, the read-only cross-page region review, the verified
   locale trimming, the equation-extraction LaTeX normalisation and OCR
   cancellation/stale-run recovery on top of v1.1.1. 1.1.5 adds the AI Assistant
   panel/response cache, workspace Full View, the source-viewer Hand tool and the
-  smaller desktop payload. Current suite: 490 backend / 389 web tests in 66
-  files; typecheck, lint and production build clean. The 1.1.5 packaged build
-  passed all 12 smoke steps in 14 s and reported version 1.1.5. Installer:
-  `dist/desktop-installer/DocuRebuild-1.1.5-setup.exe`, 201,285,112 bytes
-  (191.96 MiB), SHA-256
-  `E62D264750D30DDC88C6E8782E93882ECD33808D23133AA357613B129317AEF5`.
+  smaller desktop payload. 1.1.6 adds Word-like text/highlight/paragraph colours,
+  the floating translator with local cache and history, simpler global AI task
+  routing and the single glass-blur slider. Current suite: 506 backend / 430 web
+  tests in 66 files; typecheck, lint and production build clean. The 1.1.6
+  packaged build passed all 12 smoke steps in 14 s and reported version 1.1.6.
+  Installer: `dist/desktop-installer/DocuRebuild-1.1.6-setup.exe`,
+  201,320,263 bytes (191.99 MiB), SHA-256
+  `15B50B9F72EC9F65768D9754AF31F9E78D5DE09CAD98B2446845A7139F2AEF06`.
 - The latest published installer is 1.1.4:
   <https://github.com/minkhantthu2692-gif/DocuRebuild/releases/download/v1.1.4/DocuRebuild-1.1.4-setup.exe>,
   205,449,910 bytes (195.93 MB), SHA-256

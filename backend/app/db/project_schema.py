@@ -289,6 +289,53 @@ PROJECT_MIGRATIONS: list[tuple[int, str]] = [
             ON assistant_cache(last_used_at DESC);
         """,
     ),
+    (
+        13,
+        """
+        CREATE TABLE IF NOT EXISTS translation_cache (
+            id TEXT PRIMARY KEY,
+            source_text TEXT NOT NULL,
+            normalized_source TEXT NOT NULL,
+            source_language TEXT NOT NULL DEFAULT 'auto',
+            target_language TEXT NOT NULL,
+            style TEXT NOT NULL DEFAULT 'natural',
+            instructions TEXT NOT NULL DEFAULT '',
+            model_key TEXT NOT NULL DEFAULT '',
+            translated_text TEXT NOT NULL,
+            provider TEXT,
+            model TEXT,
+            created_at TEXT NOT NULL,
+            last_used_at TEXT NOT NULL,
+            hits INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_translation_cache_identity
+            ON translation_cache(
+                normalized_source,
+                source_language,
+                target_language,
+                style,
+                instructions,
+                model_key
+            );
+
+        CREATE TABLE IF NOT EXISTS translation_history (
+            id TEXT PRIMARY KEY,
+            source_text TEXT NOT NULL,
+            translated_text TEXT NOT NULL,
+            source_language TEXT NOT NULL DEFAULT 'auto',
+            detected_language TEXT NOT NULL DEFAULT '',
+            target_language TEXT NOT NULL,
+            style TEXT NOT NULL DEFAULT 'natural',
+            instructions TEXT NOT NULL DEFAULT '',
+            provider TEXT,
+            model TEXT,
+            cached INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_translation_history_created
+            ON translation_history(created_at DESC);
+        """,
+    ),
 ]
 
 

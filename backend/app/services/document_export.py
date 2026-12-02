@@ -47,7 +47,7 @@ from docx.opc.packuri import PackURI
 from docx.opc.part import Part
 from docx.oxml import OxmlElement, parse_xml
 from docx.oxml.ns import nsdecls, qn
-from docx.shared import Inches, Pt
+from docx.shared import Inches, Pt, RGBColor
 from lxml import etree
 from PIL import Image
 
@@ -81,6 +81,43 @@ _INLINE_IMAGE_FALLBACK = "Image"
 # stay literal; the text is never rewritten silently.
 _LAYOUT_TOKEN_PATTERN = re.compile(r"\{(page|pages|title)\}")
 _LAYOUT_PAGE_TOKENS = ("{page}", "{pages}")
+# Document colours are stored as CSS colour strings. Export only safe, opaque
+# hex values so pasted content can never inject arbitrary CSS or markup.
+_HEX_COLOR = re.compile(r"^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
+_RGB_COLOR = re.compile(
+    r"^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})"
+    r"\s*(?:,\s*(?:0|1|0?\.\d+))?\s*\)$",
+    re.IGNORECASE,
+)
+
+
+def _safe_color(value: Any) -> str | None:
+    """Return a canonical ``#rrggbb`` colour, or ``None`` when unsafe."""
+    if not isinstance(value, str):
+        return None
+    candidate = value.strip()
+    match = _HEX_COLOR.match(candidate)
+    if match:
+        digits = match.group(1)
+        if len(digits) == 3:
+            digits = "".join(char * 2 for char in digits)
+        return f"#{digits.lower()}"
+    match = _RGB_COLOR.match(candidate)
+    if not match:
+        return None
+    red, green, blue = (int(match.group(index)) for index in (1, 2, 3))
+    if any(channel > 255 for channel in (red, green, blue)):
+        return None
+    return f"#{red:02x}{green:02x}{blue:02x}"
+
+
+def _text_style_attrs(marks: dict[str, Any]) -> dict[str, Any]:
+    # Markdown/PDF pass ``{type: mark}`` while DOCX passes ``{type: attrs}``.
+    mark = marks.get("textStyle")
+    if not isinstance(mark, dict):
+        return {}
+    attrs = mark.get("attrs")
+    return attrs if isinstance(attrs, dict) else mark
 
 
 def _escape_inline(text: str) -> str:
@@ -150,6 +187,16 @@ def _render_marks(text: str, marks: list[dict[str, Any]] | None) -> str:
         rendered = f"<sup>{rendered}</sup>"
     if "subscript" in kinds:
         rendered = f"<sub>{rendered}</sub>"
+    text_style = _text_style_attrs(kinds)
+    color = _safe_color(text_style.get("color"))
+    background = _safe_color(text_style.get("backgroundColor"))
+    styles = []
+    if color:
+        styles.append(f"color: {color}")
+    if background:
+        styles.append(f"background-color: {background}")
+    if styles:
+        rendered = f'<span style="{"; ".join(styles)}">{rendered}</span>'
     if href:
         rendered = f"[{rendered}]({href})"
     return rendered
@@ -1325,6 +1372,13 @@ class _DocxRenderer:
             run.font.size = Pt(10)
         else:
             _docx_apply_font_family(run, marks)
+        text_style = _text_style_attrs(marks)
+        color = _safe_color(text_style.get("color"))
+        if color:
+            run.font.color.rgb = RGBColor.from_string(color[1:])
+        background = _safe_color(text_style.get("backgroundColor"))
+        if background:
+            _docx_shade(run._r.get_or_add_rPr(), background[1:])
         if "superscript" in marks:
             run.font.superscript = True
         elif "subscript" in marks:
@@ -1347,12 +1401,17 @@ class _DocxRenderer:
             properties.append(OxmlElement("w:i"))
         if "strike" in marks:
             properties.append(OxmlElement("w:strike"))
+        text_style = _text_style_attrs(marks)
         color = OxmlElement("w:color")
-        color.set(qn("w:val"), "0563C1")
+        text_color = _safe_color(text_style.get("color"))
+        color.set(qn("w:val"), text_color[1:] if text_color else "0563C1")
         properties.append(color)
         underline = OxmlElement("w:u")
         underline.set(qn("w:val"), "single")
         properties.append(underline)
+        background = _safe_color(text_style.get("backgroundColor"))
+        if background:
+            _docx_shade(properties, background[1:])
         if "superscript" in marks:
             vertical = OxmlElement("w:vertAlign")
             vertical.set(qn("w:val"), "superscript")
@@ -1494,6 +1553,7 @@ class _DocxRenderer:
     ) -> None:
         paragraph = self._new_paragraph(container, "Quote" if quote else None)
         self._align(paragraph, node.get("attrs") or {})
+        self._block_shading(paragraph, node.get("attrs") or {})
         if depth or prefix:
             formatter = paragraph.paragraph_format
             formatter.left_indent = Inches(0.3 * depth)
@@ -1506,6 +1566,7 @@ class _DocxRenderer:
         level = min(max(_int_attr(node, "level", 1), 1), 6)
         paragraph = self._new_paragraph(container, f"Heading {level}")
         self._align(paragraph, node.get("attrs") or {})
+        self._block_shading(paragraph, node.get("attrs") or {})
         if depth:
             paragraph.paragraph_format.left_indent = Inches(0.3 * depth)
         self._add_inline(paragraph, node.get("content"))
@@ -1808,6 +1869,11 @@ class _DocxRenderer:
         if isinstance(value, str) and value in _ALIGNMENTS:
             paragraph.alignment = _ALIGNMENTS[value]
 
+    def _block_shading(self, paragraph: Any, attrs: dict[str, Any]) -> None:
+        color = _safe_color(attrs.get("shading"))
+        if color:
+            self._shade(paragraph, color[1:])
+
     def _shade(self, paragraph: Any, fill: str) -> None:
         properties = paragraph._p.get_or_add_pPr()
         shade = OxmlElement("w:shd")
@@ -1815,6 +1881,15 @@ class _DocxRenderer:
         shade.set(qn("w:color"), "auto")
         shade.set(qn("w:fill"), fill)
         properties.append(shade)
+
+
+def _docx_shade(properties: Any, fill: str) -> None:
+    """Append a ``w:shd`` fill to a run or paragraph property element."""
+    shade = OxmlElement("w:shd")
+    shade.set(qn("w:val"), "clear")
+    shade.set(qn("w:color"), "auto")
+    shade.set(qn("w:fill"), fill)
+    properties.append(shade)
 
 
 def _docx_field(paragraph: Any, instruction: str) -> None:
@@ -2217,11 +2292,11 @@ class _PdfRenderer:
         children = node.get("content") or []
         if kind == "paragraph":
             inner = self._inline(children)
-            return f"<p{self._align_style(node.get('attrs') or {})}>{inner or '&nbsp;'}</p>"
+            return f"<p{self._block_style(node.get('attrs') or {})}>{inner or '&nbsp;'}</p>"
         if kind == "heading":
             level = min(max(_int_attr(node, "level", 1), 1), 6)
             return (
-                f"<h{level}{self._align_style(node.get('attrs') or {})}>"
+                f"<h{level}{self._block_style(node.get('attrs') or {})}>"
                 f"{self._inline(children)}</h{level}>"
             )
         if kind in _LIST_TYPES:
@@ -2466,10 +2541,20 @@ class _PdfRenderer:
         family = font_service.sanitize_family(
             ((kinds.get("textStyle") or {}).get("attrs") or {}).get("fontFamily")
         )
+        declarations: list[str] = []
         if family and self.fonts is not None:
             style = self.fonts.span_style(family)
             if style:
-                rendered = f'<span style="{style}">{rendered}</span>'
+                declarations.append(style)
+        text_style = _text_style_attrs(kinds)
+        color = _safe_color(text_style.get("color"))
+        if color:
+            declarations.append(f"color: {color}")
+        background = _safe_color(text_style.get("backgroundColor"))
+        if background:
+            declarations.append(f"background-color: {background}")
+        if declarations:
+            rendered = f'<span style="{"; ".join(declarations)}">{rendered}</span>'
         href = _safe_link(
             ((kinds.get("link") or {}).get("attrs") or {}).get("href")
         )
@@ -2549,11 +2634,17 @@ class _PdfRenderer:
 
     # -- formatting -----------------------------------------------------
 
-    def _align_style(self, attrs: dict[str, Any]) -> str:
+    def _block_style(self, attrs: dict[str, Any]) -> str:
+        declarations: list[str] = []
         value = attrs.get("textAlign")
         if isinstance(value, str) and value in _TEXT_ALIGNMENTS:
-            return f' style="text-align: {value}"'
-        return ""
+            declarations.append(f"text-align: {value}")
+        shading = _safe_color(attrs.get("shading"))
+        if shading:
+            declarations.append(f"background-color: {shading}")
+        if not declarations:
+            return ""
+        return f' style="{"; ".join(declarations)}"'
 
 
 def _layout_text_value(

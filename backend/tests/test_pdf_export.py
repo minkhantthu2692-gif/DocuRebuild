@@ -724,3 +724,52 @@ def test_pdf_export_keeps_a_nested_table_separate_from_its_parent(
         assert expected in text
     assert "nested in table 1" in text
     assert "inserted as a separate table" in text
+
+
+def test_pdf_export_writes_text_highlight_and_paragraph_shading(
+    tmp_path: Path,
+) -> None:
+    content = {
+        "type": "doc",
+        "content": [
+            {
+                "type": "paragraph",
+                "attrs": {"shading": "#D9E2F3"},
+                "content": [
+                    {
+                        "type": "text",
+                        "text": "Coloured",
+                        "marks": [
+                            {
+                                "type": "textStyle",
+                                "attrs": {
+                                    "color": "#C00000",
+                                    "backgroundColor": "#FFFF00",
+                                },
+                            }
+                        ],
+                    }
+                ],
+            }
+        ],
+    }
+
+    document = _open(render_pdf(content, tmp_path, "Colours"))
+    page = document[0]
+    spans = [
+        span
+        for block in page.get_text("dict")["blocks"]
+        for line in block.get("lines", [])
+        for span in line["spans"]
+    ]
+    coloured = next(span for span in spans if span["text"].strip() == "Coloured")
+    assert coloured["color"] == 0xC00000
+
+    fills = [drawing["fill"] for drawing in page.get_drawings() if drawing["fill"]]
+    assert any(
+        abs(red - 217 / 255) < 0.02
+        and abs(green - 226 / 255) < 0.02
+        and abs(blue - 243 / 255) < 0.02
+        for red, green, blue in fills
+    )
+    assert "Coloured" in _text(document)

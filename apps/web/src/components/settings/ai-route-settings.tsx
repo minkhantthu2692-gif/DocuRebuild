@@ -32,6 +32,7 @@ const TASK_ORDER: readonly AiTaskId[] = [
   "equation_transcription",
   "table_structure",
   "assistant_chat",
+  "translation",
 ];
 
 const NONE = "__none__";

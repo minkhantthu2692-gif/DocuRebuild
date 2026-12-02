@@ -27,6 +27,7 @@ from app.api.routes import (
     settings as settings_routes,
     system,
     tables,
+    translator,
 )
 from app.services import imports as import_service
 from app.services import ocr as ocr_service
@@ -124,6 +125,7 @@ def create_app() -> FastAPI:
     app.include_router(tables.router, prefix="/api")
     app.include_router(ai.router, prefix="/api")
     app.include_router(assistant.router, prefix="/api")
+    app.include_router(translator.router, prefix="/api")
 
     web_dist = app_settings.web_dist
     if web_dist is not None:

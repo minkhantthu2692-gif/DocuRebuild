@@ -5,9 +5,14 @@ import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";
 import { TableKit } from "@tiptap/extension-table";
 import TextAlign from "@tiptap/extension-text-align";
-import { TextStyle } from "@tiptap/extension-text-style";
+import {
+  BackgroundColor,
+  Color,
+  TextStyle,
+} from "@tiptap/extension-text-style";
 import StarterKit from "@tiptap/starter-kit";
 
+import { ParagraphShading } from "./editor-paragraph-shading";
 import { NumberedBlockMath } from "./editor-equation";
 import { EquationReference } from "./editor-equation-reference";
 import { FootnoteNode } from "./editor-footnote";
@@ -74,6 +79,13 @@ export function createEditorExtensions(placeholder: () => string) {
     // fontFamily attribute that Word and PDF exports read from the saved JSON.
     TextStyle,
     FontFamily,
+    // Colour is stored on the same textStyle mark as the family, so selecting
+    // a colour never replaces an existing font and vice versa. Paragraph
+    // shading is a block attribute so Word and PDF can export a real
+    // paragraph background instead of a span.
+    Color,
+    BackgroundColor,
+    ParagraphShading,
     // Scientific notation marks. Their Mod-. and Mod-, shortcuts match the
     // superscript/subscript controls in the toolbar. Superscript is the guarded
     // variant so footnote markers keep parsing as footnote atoms.

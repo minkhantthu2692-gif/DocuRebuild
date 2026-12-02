@@ -849,3 +849,40 @@ def test_docx_export_keeps_a_nested_table_separate_from_its_parent(
         "C4",
     ]
     assert any("nested in table 1" in text for text in _paragraph_texts(document))
+
+
+def test_docx_export_writes_text_highlight_and_paragraph_shading(
+    tmp_path: Path,
+) -> None:
+    content = {
+        "type": "doc",
+        "content": [
+            {
+                "type": "paragraph",
+                "attrs": {"shading": "#D9E2F3"},
+                "content": [
+                    {
+                        "type": "text",
+                        "text": "Coloured",
+                        "marks": [
+                            {
+                                "type": "textStyle",
+                                "attrs": {
+                                    "color": "rgb(192, 0, 0)",
+                                    "backgroundColor": "#FFFF00",
+                                },
+                            }
+                        ],
+                    }
+                ],
+            }
+        ],
+    }
+
+    document = _open(render_docx(content, tmp_path, "Colours"))
+    body = _body_xml(document).lower()
+
+    assert 'w:color w:val="c00000"' in body
+    assert 'w:fill="ffff00"' in body
+    assert 'w:fill="d9e2f3"' in body
+    assert document.paragraphs[0].text == "Coloured"

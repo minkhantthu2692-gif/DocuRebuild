@@ -92,7 +92,14 @@ describe("font family mark", () => {
 
     const text = editor.getJSON().content?.[0]?.content?.[0];
     expect(text?.marks).toEqual([
-      { type: "textStyle", attrs: { fontFamily: "Docu Serif" } },
+      {
+        type: "textStyle",
+        attrs: {
+          fontFamily: "Docu Serif",
+          color: null,
+          backgroundColor: null,
+        },
+      },
     ]);
     expect(editor.getHTML()).toContain('style="font-family: Docu Serif;"');
     expect(editor.getAttributes("textStyle").fontFamily).toBe("Docu Serif");

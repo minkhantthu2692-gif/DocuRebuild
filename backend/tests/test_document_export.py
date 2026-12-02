@@ -783,3 +783,68 @@ def test_export_reports_missing_project(client: TestClient) -> None:
 def test_meta_advertises_export(client: TestClient) -> None:
     meta = client.get("/api/meta").json()
     assert meta["capabilities"]["export"] is True
+
+
+def test_markdown_export_keeps_text_and_highlight_colours() -> None:
+    document = {
+        "type": "doc",
+        "content": [
+            {
+                "type": "paragraph",
+                "content": [
+                    {
+                        "type": "text",
+                        "text": "Coloured",
+                        "marks": [
+                            {
+                                "type": "textStyle",
+                                "attrs": {
+                                    "color": "rgb(192, 0, 0)",
+                                    "backgroundColor": "#FFFF00",
+                                },
+                            }
+                        ],
+                    }
+                ],
+            }
+        ],
+    }
+
+    markdown = render_markdown(document)
+
+    assert (
+        '<span style="color: #c00000; background-color: #ffff00">Coloured</span>'
+        in markdown
+    )
+
+
+def test_markdown_export_drops_unsafe_colour_values() -> None:
+    document = {
+        "type": "doc",
+        "content": [
+            {
+                "type": "paragraph",
+                "content": [
+                    {
+                        "type": "text",
+                        "text": "Plain",
+                        "marks": [
+                            {
+                                "type": "textStyle",
+                                "attrs": {
+                                    "color": "red; background: url(https://x.test/a)",
+                                    "backgroundColor": "#12",
+                                },
+                            }
+                        ],
+                    }
+                ],
+            }
+        ],
+    }
+
+    markdown = render_markdown(document)
+
+    assert "Plain" in markdown
+    assert "url(" not in markdown
+    assert "<span" not in markdown

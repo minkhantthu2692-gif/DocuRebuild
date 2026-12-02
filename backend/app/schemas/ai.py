@@ -31,6 +31,7 @@ AiUsageTask = Literal[
     "equation_transcription",
     "table_structure",
     "assistant_chat",
+    "translation",
 ]
 AiSuggestionStatus = Literal["pending", "accepted", "rejected"]
 AiUsageOutcome = Literal["success", "error"]

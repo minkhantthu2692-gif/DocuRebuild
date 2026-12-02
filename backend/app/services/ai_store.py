@@ -55,6 +55,7 @@ TASKS: tuple[TaskSpec, ...] = (
     TaskSpec("equation_transcription", "Equation transcription", "vision"),
     TaskSpec("table_structure", "Table reading", "vision"),
     TaskSpec("assistant_chat", "AI assistant chat", "text"),
+    TaskSpec("translation", "AI translator", "text"),
 )
 TASK_BY_ID = {task.id: task for task in TASKS}
 TASK_IDS = tuple(task.id for task in TASKS)

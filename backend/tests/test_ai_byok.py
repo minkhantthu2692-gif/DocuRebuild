@@ -410,6 +410,7 @@ def test_global_default_covers_every_task_and_reset_restores_it(
         "equation_transcription",
         "table_structure",
         "assistant_chat",
+        "translation",
     }
     for task in tasks.values():
         assert task["configured"] is True

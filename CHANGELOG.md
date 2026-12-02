@@ -4,28 +4,25 @@ All notable changes to DocuRebuild are recorded here. This project follows
 [Semantic Versioning](https://semver.org/) and the desktop application is the
 supported 1.0 distribution.
 
-## [Unreleased]
+## [1.1.6] - 2026-12-03
 
-### Changed
-
-- **One global blur slider (0–10).** Appearance now sets glass blur with a
-  numeric 0–10 slider and a live preview instead of the Off/Subtle/Strong
-  presets. Level 0 removes `backdrop-filter` entirely rather than simulating it
-  with opacity, and every level is driven by one `--blur-glass` token. Hardcoded
-  `backdrop-blur-*` utilities on the translator, assistant, workspace header,
-  dialogs, cards, source overlay and floating chips were replaced with that
-  token, so the setting actually affects every floating surface. Saved
-  `off`/`subtle`/`strong` values are migrated to 0/6/9, and the change applies
-  immediately and persists across restarts.
-- **Translator Advanced options layout.** The Advanced section (custom
-  instructions, cache matching, character limit, chunking and cache controls) now
-  occupies its own space inside a scrollable panel body, with the action row
-  (`Translate`/`Stop`/`Retry with real AI`) pinned below it. Inputs and outputs
-  no longer shrink into each other, long content scrolls internally, and small or
-  resized panels keep the Translate button reachable.
+A Windows x64 feature build adding Word-like editor colours, the floating
+translator, simpler AI task routing and the single glass-blur slider on top of
+1.1.5. No schema migration beyond the assistant and translation tables already
+recorded in the unreleased tree; existing projects upgrade automatically.
 
 ### Added
 
+- **Word-like text colours, highlighting and paragraph shading.** The editor
+  toolbar now has compact pickers for text colour, highlight colour and paragraph
+  background. Each picker offers a theme palette, ten standard colours, the ten
+  most recently used colours, and a custom HEX or RGB entry with a live preview.
+  Text colour and highlight share the existing `textStyle` mark without
+  disturbing a run's font, and paragraph shading is stored as a block attribute.
+  Formats survive copy/paste, undo/redo, save and reopen; Word exports real run
+  and paragraph shading, PDF applies matching CSS colours, Markdown emits safe
+  inline spans, and plain text stays uncoloured. Unsafe colour strings in stored
+  JSON are ignored during export.
 - **Floating translator in the editor.** A new toolbar button opens a compact,
   draggable and resizable translator panel over the workspace, so translating no
   longer means leaving the document. It offers Auto Detect or manual
@@ -48,13 +45,28 @@ supported 1.0 distribution.
 - **Translation character limits.** The floating translator counts characters
   (Unicode code points, the same count Text Reconstruction uses) live in the input
   against a configurable **Character limit**, 1,000 by default and adjustable to
-  100–20,000 in Advanced options. Text over the limit is refused with a visible
+  100-20,000 in Advanced options. Text over the limit is refused with a visible
   warning unless **Translate longer text in parts** is enabled, in which case it is
   split into ordered parts of at most the limit and each part uses one AI request.
   Long text is never silently truncated and translation order is preserved.
 
 ### Changed
 
+- **One global blur slider (0-10).** Appearance now sets glass blur with a
+  numeric 0-10 slider and a live preview instead of the Off/Subtle/Strong
+  presets. Level 0 removes `backdrop-filter` entirely rather than simulating it
+  with opacity, and every level is driven by one `--blur-glass` token. Hardcoded
+  `backdrop-blur-*` utilities on the translator, assistant, workspace header,
+  dialogs, cards, source overlay and floating chips were replaced with that
+  token, so the setting actually affects every floating surface. Saved
+  `off`/`subtle`/`strong` values are migrated to 0/6/9, and the change applies
+  immediately and persists across restarts.
+- **Translator Advanced options layout.** The Advanced section (custom
+  instructions, cache matching, character limit, chunking and cache controls) now
+  occupies its own space inside a scrollable panel body, with the action row
+  (`Translate`/`Stop`/`Retry with real AI`) pinned below it. Inputs and outputs
+  no longer shrink into each other, long content scrolls internally, and small or
+  resized panels keep the Translate button reachable.
 - **Simpler AI task routing.** AI settings now have one **Global default route**
   (provider, model, fallback connection and fallback model) that applies to every
   AI task automatically. Each task shows whether it is **Using default** or
@@ -65,6 +77,16 @@ supported 1.0 distribution.
   connection's Models list. Existing connections, keys, favorites and
   task-specific routes are preserved; a task with an existing route stays custom
   until it is reset.
+
+### Build
+
+- Windows x64 installer:
+  `dist/desktop-installer/DocuRebuild-1.1.6-setup.exe`, 201,320,263 bytes
+  (191.99 MiB), SHA-256
+  `15B50B9F72EC9F65768D9754AF31F9E78D5DE09CAD98B2446845A7139F2AEF06`.
+  The packaged `win-unpacked` build reported version 1.1.6 and passed all 12
+  `npm run smoke:desktop` steps in 14 s. Release publication is pending final
+  asset upload and verification.
 
 ## [1.1.5] - 2026-11-29
 
