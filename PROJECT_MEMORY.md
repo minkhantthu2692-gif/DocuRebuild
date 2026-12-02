@@ -185,7 +185,7 @@ switch to the desktop app.
 | Equations | Complete for the supported scope | Typed LaTeX with offline KaTeX, numbering, cross-references, Word OMML, reviewed equation-crop insertion and optional vision transcription |
 | Editor and export | Complete | Headings, lists, quotes, code, links, find/replace, tables, figures, inline images, equations, footnotes, headers/footers; Markdown/TXT/DOCX/PDF export |
 | History and backup | Complete | Revisions, restore/compare, activity log with CSV/JSON export, verified zip/drbz backup, additive and selective restore, local vault with retention, opt-in scheduled copies |
-| AI (BYOK) | Complete for the supported scope | Local Ollama + custom OpenAI-compatible + 12 cloud adapters, dynamic models, encrypted keys, rotation/failover, per-task routes, limits/budget, consent, metadata-only usage |
+| AI (BYOK) | Complete for the supported scope | Local Ollama + custom OpenAI-compatible + 12 cloud adapters, dynamic models, encrypted keys, rotation/failover, one global default route with per-task overrides, limits/budget, consent, metadata-only usage |
 | AI Assistant chat | Complete in the unreleased tree | Resizable editor panel, project-local sessions/history, BYOK streaming with Stop/Retry/Regenerate/Copy, language preference, six editable prompts, validated attachments, local-first semantic response cache with bounded AI matching and paid-call protection |
 | Desktop distribution | Complete for Windows | Electron + sidecar, token (including API subresource injection), CSP, bundled Tesseract, NSIS installer, data-preserving uninstall, typed-confirmation factory reset |
 | i18n | Complete | English + Burmese, live switching, key parity tests, Unicode-safe |
@@ -266,7 +266,11 @@ see section 11).
   only as metadata, never logged, exported or written to the database.
 - Task routes: `ocr_cleanup`, `region_proposals`, `equation_transcription`,
   `table_structure`, `assistant_chat` and `default`, each with an optional
-  fallback, temperature, timeout and 24-hour request limit.
+  fallback, temperature, timeout and 24-hour request limit. `default` is the
+  single global default route applied to every task without its own route; a
+  task's own row is a custom override and clearing it restores the default.
+  Settings route pickers list only favorite models from the selected
+  connection; the full catalog stays in the connection's Models list.
 - Rotation strategies: `priority`, `failover`, `round_robin`, `least_recent`,
   `least_usage`. Disabled/failed/cooling keys are skipped; `max_attempts` bounds
   requests; 429 triggers a cooldown; 401/403 fails the key.

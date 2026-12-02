@@ -6,6 +6,19 @@ supported 1.0 distribution.
 
 ## [Unreleased]
 
+### Changed
+
+- **Simpler AI task routing.** AI settings now have one **Global default route**
+  (provider, model, fallback connection and fallback model) that applies to every
+  AI task automatically. Each task shows whether it is **Using default** or
+  **Custom**, can enable **Custom override** for independent routing, and can
+  **Reset to default** in one click; disabling the override restores the global
+  route. Task routing model pickers now list only favorite models from the
+  selected connection, while the full discovered catalog stays available in the
+  connection's Models list. Existing connections, keys, favorites and
+  task-specific routes are preserved; a task with an existing route stays custom
+  until it is reset.
+
 ## [1.1.5] - 2026-11-29
 
 A Windows x64 feature build adding the AI Assistant panel, workspace Full View

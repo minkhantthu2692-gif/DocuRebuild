@@ -380,6 +380,79 @@ def test_connection_key_discovery_and_route(client: TestClient, stub_ai) -> None
     assert route["capability"] == "text"
 
 
+def test_global_default_covers_every_task_and_reset_restores_it(
+    client: TestClient, stub_ai
+) -> None:
+    primary = _create_connection(client, base_url=stub_ai.base_url_v1)
+    fallback = _create_connection(
+        client,
+        base_url=stub_ai.base_url_v1,
+        name="Fallback provider",
+        keys=[("Fallback", "key-b", 10)],
+    )
+    _test(client, primary)
+    _test(client, fallback)
+
+    default = _configure(
+        client,
+        primary,
+        task="default",
+        model_id="vision-large",
+        fallback=(fallback, "text-large"),
+    )
+    assert default["configured"] is True
+
+    # One global route makes every task ready without its own setup.
+    tasks = client.get("/api/ai/tasks").json()["tasks"]
+    assert set(tasks) == {
+        "ocr_cleanup",
+        "region_proposals",
+        "equation_transcription",
+        "table_structure",
+        "assistant_chat",
+    }
+    for task in tasks.values():
+        assert task["configured"] is True
+        assert task["connection_id"] == primary["id"]
+        assert task["model_id"] == "vision-large"
+
+    routes = client.get("/api/ai/routes").json()["routes"]
+    inherited = next(item for item in routes if item["task"] == "table_structure")
+    assert inherited["connection_id"] is None
+    assert inherited["model_id"] is None
+
+    # An inherited task also receives the default's fallback connection.
+    from app.services import ai_store
+
+    with _session() as session:
+        effective = ai_store.effective_route(session, "table_structure")
+    assert effective is not None
+    assert effective.fallback_connection_id == fallback["id"]
+    assert effective.fallback_model_id == "text-large"
+
+    # A custom override changes only its own task.
+    _configure(client, primary, task="ocr_cleanup", model_id="text-large")
+    tasks = client.get("/api/ai/tasks").json()["tasks"]
+    assert tasks["ocr_cleanup"]["model_id"] == "text-large"
+    assert tasks["table_structure"]["model_id"] == "vision-large"
+
+    # Disabling the override restores the global default.
+    response = client.put(
+        "/api/ai/routes/ocr_cleanup",
+        json={
+            "connection_id": None,
+            "model_id": None,
+            "fallback_connection_id": None,
+            "fallback_model_id": None,
+        },
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["configured"] is False
+    tasks = client.get("/api/ai/tasks").json()["tasks"]
+    assert tasks["ocr_cleanup"]["connection_id"] == primary["id"]
+    assert tasks["ocr_cleanup"]["model_id"] == "vision-large"
+
+
 def test_connection_key_is_encrypted_and_never_in_sqlite(
     client: TestClient, stub_ai
 ) -> None:

@@ -22,11 +22,9 @@ import type {
   AiModel,
   AiProviderInfo,
   AiRotationStrategy,
-  AiTaskCapability,
-  AiTaskId,
-  AiTaskRoute,
 } from "@docurebuild/shared-types";
 
+import { AiRouteSettings } from "@/components/settings/ai-route-settings";
 import { AiUsageHistoryDialog } from "@/components/settings/ai-usage-history-dialog";
 import { SettingRow, SettingsSection } from "@/components/settings/settings-section";
 import { Badge } from "@/components/ui/badge";
@@ -66,7 +64,6 @@ import {
   useUpdateAiConnection,
   useUpdateAiKey,
   useUpdateAiPreferences,
-  useUpdateAiRoute,
 } from "@/hooks/use-ai";
 import { formatDateTime, formatNumber, resolveLocale } from "@/lib/format";
 import { api } from "@/lib/api";
@@ -81,16 +78,6 @@ const ROTATION_STRATEGIES: readonly AiRotationStrategy[] = [
 ];
 
 const COST_CLASSES: readonly AiCostClass[] = ["local", "free", "paid"];
-
-const TASK_ORDER: readonly AiTaskId[] = [
-  "ocr_cleanup",
-  "region_proposals",
-  "equation_transcription",
-  "table_structure",
-  "assistant_chat",
-];
-
-const NONE = "__none__";
 
 const STATUS_VARIANT: Record<
   AiConnectionStatus,
@@ -113,16 +100,6 @@ function formatCurrency(value: number, locale: string): string {
     currency: "USD",
     maximumFractionDigits: 4,
   }).format(value);
-}
-
-/** A vision route only offers models that are known to accept images. */
-function modelFitsCapability(model: AiModel, capability: AiTaskCapability): boolean {
-  if (capability === "vision") {
-    const modalities = model.input_modalities;
-    return modalities === null || modalities.includes("image");
-  }
-  const modalities = model.output_modalities;
-  return modalities === null || modalities.includes("text");
 }
 
 function modelSupportsVision(model: AiModel): boolean | null {
@@ -842,281 +819,6 @@ function ConnectionEditor({ connection, provider, locale }: ConnectionEditorProp
 }
 
 /* -------------------------------------------------------------------------- */
-/*                                    Routes                                  */
-/* -------------------------------------------------------------------------- */
-
-interface RouteRowProps {
-  route: AiTaskRoute;
-  connections: AiConnection[];
-}
-
-function RouteRow({ route, connections }: RouteRowProps) {
-  const { t } = useTranslation("settings");
-  const errorMessage = useApiErrorMessage();
-  const update = useUpdateAiRoute();
-  const isDefault = route.task === "default";
-
-  const [connectionId, setConnectionId] = useState(route.connection_id ?? "");
-  const [modelId, setModelId] = useState(route.model_id ?? "");
-  const [fallbackConnectionId, setFallbackConnectionId] = useState(
-    route.fallback_connection_id ?? "",
-  );
-  const [fallbackModelId, setFallbackModelId] = useState(route.fallback_model_id ?? "");
-  const [temperature, setTemperature] = useState(String(route.temperature));
-  const [timeout, setTimeout] = useState(String(route.timeout_seconds));
-  const [requestLimit, setRequestLimit] = useState(String(route.request_limit));
-  const [advancedOpen, setAdvancedOpen] = useState(false);
-
-  const modelsQuery = useAiModels(connectionId || null, { capability: route.capability });
-  const fallbackModelsQuery = useAiModels(fallbackConnectionId || null, {
-    capability: route.capability,
-  });
-  const models = modelsQuery.data ?? [];
-  const fallbackModels = fallbackModelsQuery.data ?? [];
-
-  const modelOptions = models.filter((model) => modelFitsCapability(model, route.capability));
-  const fallbackOptions = fallbackModels.filter((model) =>
-    modelFitsCapability(model, route.capability),
-  );
-  const hasModel = (list: AiModel[], value: string) =>
-    list.some((model) => model.model_id === value);
-  const parsedTemperature = Number(temperature);
-  const temperatureValid =
-    Number.isFinite(parsedTemperature) && parsedTemperature >= 0 && parsedTemperature <= 2;
-  const parsedTimeout = Number(timeout);
-  const timeoutValid = Number.isInteger(parsedTimeout) && parsedTimeout >= 5 && parsedTimeout <= 600;
-  const parsedLimit = Number(requestLimit);
-  const limitValid = Number.isInteger(parsedLimit) && parsedLimit >= 0 && parsedLimit <= 100_000;
-  const dirty =
-    connectionId !== (route.connection_id ?? "") ||
-    modelId !== (route.model_id ?? "") ||
-    fallbackConnectionId !== (route.fallback_connection_id ?? "") ||
-    fallbackModelId !== (route.fallback_model_id ?? "") ||
-    temperature !== String(route.temperature) ||
-    timeout !== String(route.timeout_seconds) ||
-    requestLimit !== String(route.request_limit);
-
-  const taskLabel = isDefault ? t("ai.defaultRoute") : t(`ai.tasks.${route.task}`);
-  const valid = temperatureValid && timeoutValid && limitValid;
-  const missingModel = Boolean(connectionId) && !modelId;
-
-  const save = () => {
-    if (!valid || missingModel) return;
-    update.mutate(
-      {
-        task: route.task,
-        payload: {
-          connection_id: connectionId || null,
-          model_id: connectionId ? modelId : null,
-          fallback_connection_id: fallbackConnectionId || null,
-          fallback_model_id: fallbackConnectionId ? fallbackModelId : null,
-          temperature: parsedTemperature,
-          timeout_seconds: parsedTimeout,
-          request_limit: parsedLimit,
-        },
-      },
-      {
-        onSuccess: () => toast.success(t("ai.routeSaved")),
-        onError: (error) => toast.error(errorMessage(error)),
-      },
-    );
-  };
-
-  return (
-    <div className="space-y-2 rounded-md border border-border/60 bg-background/40 p-2.5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <h4 className="text-xs font-semibold">{taskLabel}</h4>
-          <Badge variant={route.configured ? "success" : "outline"}>
-            {route.configured ? t("ai.routeConfigured") : t("ai.routeNotConfigured")}
-          </Badge>
-          <Badge variant="outline">
-            {route.capability === "vision" ? t("ai.capabilityVision") : t("ai.capabilityText")}
-          </Badge>
-        </div>
-        <Button variant="ghost" size="sm" onClick={() => setAdvancedOpen((value) => !value)}>
-          {advancedOpen ? t("ai.hideAdvanced") : t("ai.showAdvanced")}
-        </Button>
-      </div>
-
-      {isDefault ? (
-        <p className="text-2xs leading-relaxed text-muted-foreground">
-          {t("ai.defaultRouteDescription")}
-        </p>
-      ) : null}
-
-      <div className="grid gap-2 sm:grid-cols-2">
-        <label className="space-y-1 text-xs">
-          <span className="font-medium">{t("ai.routeConnection")}</span>
-          <Select
-            value={connectionId || NONE}
-            onValueChange={(value) => {
-              const next = value === NONE ? "" : value;
-              setConnectionId(next);
-              setModelId("");
-            }}
-          >
-            <SelectTrigger aria-label={`${taskLabel}: ${t("ai.routeConnection")}`}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={NONE}>
-                {isDefault ? t("ai.routeNone") : t("ai.routeInherit")}
-              </SelectItem>
-              {connections.map((connection) => (
-                <SelectItem key={connection.id} value={connection.id}>
-                  {connection.name} · {connection.provider_name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </label>
-
-        <label className="space-y-1 text-xs">
-          <span className="font-medium">{t("ai.routeModel")}</span>
-          <Select
-            value={modelId || NONE}
-            disabled={!connectionId}
-            onValueChange={(value) => setModelId(value === NONE ? "" : value)}
-          >
-            <SelectTrigger aria-label={`${taskLabel}: ${t("ai.routeModel")}`}>
-              <SelectValue placeholder={t("ai.routeChooseModel")} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={NONE}>{t("ai.routeChooseModel")}</SelectItem>
-              {modelId && !hasModel(modelOptions, modelId) ? (
-                <SelectItem value={modelId}>{modelId}</SelectItem>
-              ) : null}
-              {modelOptions.map((model) => (
-                <SelectItem key={model.id} value={model.model_id}>
-                  {model.display_name || model.model_id}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </label>
-      </div>
-
-      <div className="grid gap-2 sm:grid-cols-2">
-        <label className="space-y-1 text-xs">
-          <span className="font-medium">{t("ai.routeFallbackConnection")}</span>
-          <Select
-            value={fallbackConnectionId || NONE}
-            onValueChange={(value) => {
-              setFallbackConnectionId(value === NONE ? "" : value);
-              setFallbackModelId("");
-            }}
-          >
-            <SelectTrigger aria-label={`${taskLabel}: ${t("ai.routeFallbackConnection")}`}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={NONE}>{t("ai.routeNoFallback")}</SelectItem>
-              {connections
-                .filter((connection) => connection.id !== connectionId)
-                .map((connection) => (
-                  <SelectItem key={connection.id} value={connection.id}>
-                    {connection.name} · {connection.provider_name}
-                  </SelectItem>
-                ))}
-            </SelectContent>
-          </Select>
-        </label>
-
-        <label className="space-y-1 text-xs">
-          <span className="font-medium">{t("ai.routeFallbackModel")}</span>
-          <Select
-            value={fallbackModelId || NONE}
-            disabled={!fallbackConnectionId}
-            onValueChange={(value) => setFallbackModelId(value === NONE ? "" : value)}
-          >
-            <SelectTrigger aria-label={`${taskLabel}: ${t("ai.routeFallbackModel")}`}>
-              <SelectValue placeholder={t("ai.routeChooseModel")} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={NONE}>{t("ai.routeChooseModel")}</SelectItem>
-              {fallbackModelId && !hasModel(fallbackOptions, fallbackModelId) ? (
-                <SelectItem value={fallbackModelId}>{fallbackModelId}</SelectItem>
-              ) : null}
-              {fallbackOptions.map((model) => (
-                <SelectItem key={model.id} value={model.model_id}>
-                  {model.display_name || model.model_id}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </label>
-      </div>
-
-      {advancedOpen ? (
-        <div className="grid gap-2 sm:grid-cols-3">
-          <label className="space-y-1 text-xs">
-            <span className="font-medium">{t("ai.routeTemperature")}</span>
-            <Input
-              type="number"
-              min={0}
-              max={2}
-              step="0.1"
-              value={temperature}
-              aria-invalid={!temperatureValid}
-              aria-label={`${taskLabel}: ${t("ai.routeTemperature")}`}
-              onChange={(event) => setTemperature(event.target.value)}
-            />
-          </label>
-          <label className="space-y-1 text-xs">
-            <span className="font-medium">{t("ai.routeTimeout")}</span>
-            <Input
-              type="number"
-              min={5}
-              max={600}
-              step={1}
-              value={timeout}
-              aria-invalid={!timeoutValid}
-              aria-label={`${taskLabel}: ${t("ai.routeTimeout")}`}
-              onChange={(event) => setTimeout(event.target.value)}
-            />
-          </label>
-          <label className="space-y-1 text-xs">
-            <span className="font-medium">{t("ai.routeLimit")}</span>
-            <Input
-              type="number"
-              min={0}
-              step={1}
-              value={requestLimit}
-              aria-invalid={!limitValid}
-              aria-label={`${taskLabel}: ${t("ai.routeLimit")}`}
-              onChange={(event) => setRequestLimit(event.target.value)}
-            />
-          </label>
-        </div>
-      ) : null}
-
-      {route.warnings.length > 0 ? (
-        <ul className="space-y-0.5">
-          {route.warnings.map((warning) => (
-            <li key={warning} className="flex items-start gap-1.5 text-2xs text-warning">
-              <CircleAlert className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
-              {t(`ai.routeWarnings.${warning}`, { defaultValue: warning })}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-
-      <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm" disabled={!dirty || !valid || missingModel || update.isPending} onClick={save}>
-          {t("ai.saveRoute")}
-        </Button>
-        {missingModel ? (
-          <span className="text-2xs text-warning">{t("ai.routeModelRequired")}</span>
-        ) : dirty ? (
-          <span className="text-2xs text-muted-foreground">{t("ai.unsaved")}</span>
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
 /*                                Add connection                              */
 /* -------------------------------------------------------------------------- */
 
@@ -1528,39 +1230,11 @@ export function AiSettings() {
       <Separator />
 
       {/* Routes --------------------------------------------------------------- */}
-      <div className="space-y-2">
-        <div className="space-y-0.5">
-          <h4 className="text-xs font-semibold">{t("ai.routesTitle")}</h4>
-          <p className="max-w-xl text-2xs leading-relaxed text-muted-foreground">
-            {t("ai.routesDescription")}
-          </p>
-        </div>
-
-        {routesQuery.isLoading ? (
-          <div className="flex items-center gap-2 py-2 text-2xs text-muted-foreground">
-            <Spinner />
-            {t("ai.routesLoading")}
-          </div>
-        ) : connections.length === 0 ? (
-          <p className="text-2xs text-muted-foreground">{t("ai.routesNeedConnection")}</p>
-        ) : (
-          <div className="space-y-2">
-            {[...routes]
-              .sort((a, b) => {
-                const rank = (task: string) =>
-                  task === "default" ? -1 : TASK_ORDER.indexOf(task as AiTaskId);
-                return rank(a.task) - rank(b.task);
-              })
-              .map((route) => (
-                <RouteRow
-                  key={`${route.task}:${route.updated_at ?? ""}:${route.connection_id ?? ""}:${route.model_id ?? ""}`}
-                  route={route}
-                  connections={connections}
-                />
-              ))}
-          </div>
-        )}
-      </div>
+      <AiRouteSettings
+        routes={routes}
+        connections={connections}
+        loading={routesQuery.isLoading}
+      />
 
       <Separator />
 

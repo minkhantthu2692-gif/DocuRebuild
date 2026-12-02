@@ -1448,15 +1448,21 @@ src/
   model ID manually, marked `source = manual`. Favorites are stored separately so a
   refresh never loses them.
 - A **task route** in `ai_task_routes` maps `ocr_cleanup`, `region_proposals`,
-  `equation_transcription` and `table_structure` to a connection/model pair, with an
-  optional fallback connection/model, temperature, timeout and rolling 24-hour
-  request limit. `default` is used by any task without its own row. A route with a
-  connection must have a model. Saving a route validates that the model is in the
-  connection's catalog and that its discovered modalities fit the task: vision tasks
-  need `image` input, text tasks need `text` output. Unknown modality metadata is
-  allowed and marked unverified instead of blocking a model whose metadata is
-  incomplete. Route payloads are always complete: omitting a field resets it to its
-  default.
+  `equation_transcription`, `table_structure` and `assistant_chat` to a
+  connection/model pair, with an optional fallback connection/model, temperature,
+  timeout and rolling 24-hour request limit. The `default` row is the single global
+  default route: it is used by every task that has no connection/model of its own,
+  including its fallback and scalar settings, so one saved route configures all
+  tasks. A task's own row is its **custom override**; clearing it (`connection_id`
+  and `model_id` null) restores the global default. A route with a connection must
+  have a model. Saving a route validates that the model is in the connection's
+  catalog and that its discovered modalities fit the task: vision tasks need
+  `image` input, text tasks need `text` output. Unknown modality metadata is allowed
+  and marked unverified instead of blocking a model whose metadata is incomplete.
+  Route payloads are always complete: omitting a field resets it to its default.
+  Settings only offers favorite models in route pickers (the full catalog stays in
+  the connection's Models list), but the API does not reject an existing route that
+  points at a model that is not a favorite.
 - `services.ai_router.complete` is the only generation path. It resolves the primary
   and optional fallback, applies global daily and monthly-budget limits, then
   per-task and per-connection limits. A paid connection requires `confirm_paid` for

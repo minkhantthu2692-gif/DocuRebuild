@@ -121,12 +121,12 @@ is needed only for optional cloud AI providers; everything else works offline.
   spend limits; it can hold several encrypted API keys, each with its own priority
   and limit. **Test connection** discovers the models that key can actually use, and
   the model list supports search, favorites and manual entry where the provider has
-  no listing endpoint. A task router maps OCR text cleanup, region proposals,
-  equation transcription and table reading to a connection/model pair, with an
-  optional fallback, temperature, timeout and per-task request limit. A task without
-  its own route uses the default route. Keys cool down after a rate limit, rotation
-  strategies skip unhealthy keys, and a connection with no usable key never falls
-  back to an unauthenticated request. The OCR dialog sends only the selected text
+  no listing endpoint. One **global default route** maps every AI task to a
+  connection/model pair, with an optional fallback, temperature, timeout and request
+  limit; a task can enable a **custom override** for its own routing and reset back
+  to the default. Keys cool down after a rate limit, rotation strategies skip
+  unhealthy keys, and a connection with no usable key never falls back to an
+  unauthenticated request. The OCR dialog sends only the selected text
   block and stores the reply as an `ai_suggestion` with provider, model, endpoint
   and original text; accepting is refused if the block changed after the proposal
   was created. Remote endpoints require explicit consent and HTTPS, paid routes ask
@@ -593,12 +593,15 @@ review, editing and export work without it.
    device, **Free** only for a provider tier you have verified, and **Paid** for
    anything that may bill you. A remote connection is never silently treated as
    local. A paid route asks for confirmation before every action.
-5. Open **Task routing** and choose a connection and model for OCR text cleanup,
-   region proposals, equation transcription and table reading. Each task can also
-   set a fallback connection/model, temperature, timeout and its own rolling
-   24-hour request limit. A task with no route of its own uses the default route.
-   A vision task only offers models whose discovered metadata does not explicitly
-   exclude image input; unknown metadata is allowed and marked unverified.
+5. Open **Task routing** and configure the **Global default route** once: a
+   connection, model and optional fallback. Every AI task uses it without extra
+   setup. A task that needs different behaviour can enable **Custom override** and
+   choose its own connection, model, fallback, temperature, timeout and rolling
+   24-hour request limit; **Reset to default** returns it to the global route. The
+   pickers only list models you marked as favorites in the connection's Models
+   list, so refresh the models and star the ones you use. A vision task only
+   offers favorite models whose discovered metadata does not explicitly exclude
+   image input; unknown metadata is allowed and marked unverified.
 6. Optionally set the global **Daily request limit** and **Monthly budget** in the
    same section. Zero or blank means no cap. The budget applies to verified spend
    recorded in the local ledger and stops paid requests when it is reached.

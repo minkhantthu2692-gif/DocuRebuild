@@ -9,6 +9,7 @@ import type {
   AiKey,
   AiModel,
   AiProviderInfo,
+  AiTaskId,
   AiTaskRoute,
   AiUsageResponse,
 } from "@docurebuild/shared-types";
@@ -33,6 +34,7 @@ const mocks = vi.hoisted(() => ({
   connectionDetail: null as AiConnectionDetail | null,
   providers: [] as AiProviderInfo[],
   models: [] as AiModel[],
+  modelQueries: [] as { favoritesOnly?: boolean }[],
   routes: [] as AiTaskRoute[],
   preferences: { daily_request_limit: 0, monthly_budget_usd: null as number | null },
   usage: null as AiUsageResponse | null,
@@ -86,7 +88,13 @@ vi.mock("@/hooks/use-ai", () => ({
   useAiUsage: () => ({ data: mocks.usage, isError: false }),
   useAiRoutes: () => ({ data: { routes: mocks.routes, default_model: null }, isLoading: false }),
   useAiMigration: () => ({ data: { needed: false, migrated: true, completed_at: null, detail: null } }),
-  useAiModels: () => ({ data: mocks.models, isLoading: false }),
+  useAiModels: (
+    _connectionId: string | null,
+    params: { favoritesOnly?: boolean } = {},
+  ) => {
+    mocks.modelQueries.push(params);
+    return { data: mocks.models, isLoading: false };
+  },
   useAiUsageHistory: () => ({ data: undefined, isLoading: false, isError: false }),
   useCreateAiConnection: () => ({
     mutate: mocks.createConnection,
@@ -222,6 +230,18 @@ function route(patch: Partial<AiTaskRoute> = {}): AiTaskRoute {
   };
 }
 
+function taskRoute(task: AiTaskId, patch: Partial<AiTaskRoute> = {}): AiTaskRoute {
+  return route({
+    task,
+    connection_id: null,
+    connection_name: null,
+    model_id: null,
+    model_display_name: null,
+    configured: false,
+    ...patch,
+  });
+}
+
 function usage(): AiUsageResponse {
   return {
     window_hours: 24,
@@ -292,6 +312,7 @@ beforeEach(() => {
   mocks.connectionDetail = { ...connection(), keys: [key()] };
   mocks.providers = [provider()];
   mocks.models = [model()];
+  mocks.modelQueries = [];
   mocks.routes = [route()];
   mocks.preferences = { daily_request_limit: 0, monthly_budget_usd: null };
   mocks.usage = null;
@@ -382,7 +403,7 @@ describe("AI provider settings", () => {
     renderPage();
 
     fireEvent.click(screen.getByRole("button", { name: "Advanced" }));
-    fireEvent.change(screen.getByLabelText("Default route: Temperature"), {
+    fireEvent.change(screen.getByLabelText("Global default route: Temperature"), {
       target: { value: "0.5" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Save route" }));
@@ -398,6 +419,77 @@ describe("AI provider settings", () => {
           temperature: 0.5,
           timeout_seconds: 60,
           request_limit: 0,
+        },
+      },
+      expect.any(Object),
+    );
+  });
+
+  it("marks tasks without their own route as using the global default", () => {
+    mocks.routes = [route(), taskRoute("ocr_cleanup")];
+    renderPage();
+
+    expect(screen.getByText("Global default route")).toBeInTheDocument();
+    expect(screen.getByText("Using default")).toBeInTheDocument();
+    expect(
+      screen
+        .getAllByText((content) => content.includes("Personal OpenAI · GPT-4o"))
+        .length,
+    ).toBeGreaterThan(0);
+    // Task routing pickers request favorites only.
+    expect(mocks.modelQueries.some((params) => params.favoritesOnly)).toBe(true);
+  });
+
+  it("enables a custom override for one task only", () => {
+    mocks.routes = [route(), taskRoute("ocr_cleanup")];
+    renderPage();
+
+    fireEvent.click(screen.getByLabelText("OCR text cleanup: Custom override"));
+
+    const saveButtons = screen.getAllByRole("button", { name: "Save route" });
+    fireEvent.click(saveButtons[saveButtons.length - 1]);
+
+    expect(mocks.updateRoute).toHaveBeenCalledWith(
+      {
+        task: "ocr_cleanup",
+        payload: {
+          connection_id: "conn-1",
+          model_id: "gpt-4o",
+          fallback_connection_id: null,
+          fallback_model_id: null,
+          temperature: 0.2,
+          timeout_seconds: 60,
+          request_limit: 0,
+        },
+      },
+      expect.any(Object),
+    );
+  });
+
+  it("resets a custom task back to the global default", () => {
+    mocks.routes = [
+      route(),
+      taskRoute("ocr_cleanup", {
+        connection_id: "conn-1",
+        connection_name: "Personal OpenAI",
+        model_id: "gpt-4o",
+        model_display_name: "GPT-4o",
+        configured: true,
+      }),
+    ];
+    renderPage();
+
+    expect(screen.getByText("Custom")).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText("OCR text cleanup: Custom override"));
+
+    expect(mocks.updateRoute).toHaveBeenCalledWith(
+      {
+        task: "ocr_cleanup",
+        payload: {
+          connection_id: null,
+          model_id: null,
+          fallback_connection_id: null,
+          fallback_model_id: null,
         },
       },
       expect.any(Object),
