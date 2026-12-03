@@ -15,9 +15,10 @@ of 2026-12-03; do not reconstruct context by re-reading the rest of the docs.
 FRESH SESSION CHECKS
 - Working directory: C:\Users\minkh\OneDrive\Desktop\DocuRebuild
 - Run git status -sb and git log --oneline -10. At handover: branch `main`, HEAD
-  is the v1.1.7 release tree. Use `git log --oneline -10` for the exact hash.
-  v1.1.4 remains the latest published GitHub release from tag `v1.1.4` at
-  `6d17b57`; no v1.1.7 release asset has been published.
+  is the v1.1.7 release commit and the working tree carries the v1.1.8 feature.
+  Use `git log --oneline -10` for the exact hash. v1.1.4 remains the latest
+  published GitHub release from tag `v1.1.4` at `6d17b57`; no v1.1.7 or v1.1.8
+  release asset has been published.
 - Do not create a new project or re-initialise git.
 - AGENTS.md is loaded automatically and is the entry point. Read
   PROJECT_MEMORY.md and ROADMAP.md on demand per its reading order; do not bulk
@@ -32,19 +33,27 @@ SCOPE (non-negotiable)
   OCR/AI result stays a reviewable proposal; imported originals are immutable.
 
 CURRENT VERIFIED STATE
-- Version 1.1.7 is built and smoke-tested; no GitHub release asset is published.
+- Version 1.1.8 is built and smoke-tested; no GitHub release asset is published.
   v1.1.4 remains the latest published GitHub release from tag `v1.1.4` at commit
   `6d17b57`, and v1.1.1 remains available. The unpublished 1.1.6 local build is
   superseded.
-- Latest checks: 516 backend tests, 76 web files / 451 tests, typecheck, lint and
-  production build clean. The 1.1.7 tree adds the floating text reconstruction
-  panel with local cache/history on top of 1.1.6's Word-like editor colours, the
-  floating translator with local cache/history and its full 183-language ISO
-  639-1 picker, simpler global AI task routing, the single glass-blur slider, the
-  AI Assistant panel, Full View and the smaller desktop payload. The packaged
-  1.1.7 build passed 12/12 smoke steps in 14 s. The smoke does not exercise
-  Cancel or Full View; cancellation is covered by backend tests and Full View by
-  component/IPC tests.
+- Latest checks: 520 backend tests, 76 web files / 455 tests, typecheck, lint and
+  production build clean. 1.1.8 adds optional source-page verification
+  (OCR-matched crop or active page only, image-capable model required, separate
+  cache identity, no cross-page fallback) and a persistent source-page-list
+  toggle. It sits on 1.1.7's floating reconstruction panel with local
+  cache/history, 1.1.6's Word-like editor colours, floating translator with local
+  cache/history and its full 183-language ISO 639-1 picker, simpler global AI
+  task routing, the single glass-blur slider, the AI Assistant panel, Full View
+  and the smaller desktop payload. The packaged 1.1.8 build passed 12/12 smoke
+  steps in 18 s. The smoke does not exercise reconstruction verification, Cancel
+  or Full View; those are covered by backend/component tests.
+- Locally built 1.1.8 installer:
+  `dist/desktop-installer/DocuRebuild-1.1.8-setup.exe`, 201,357,069 bytes
+  (192.03 MiB), SHA-256
+  `42934EC83321E16AFE4B1DD92051306F2428668E556ECD11800747944D4267F4`.
+  Full install/uninstall/reinstall QA was not repeated because a 1.1.7
+  installation is present on this machine.
 - Locally built 1.1.7 installer:
   `dist/desktop-installer/DocuRebuild-1.1.7-setup.exe`, 201,349,405 bytes
   (192.02 MiB), SHA-256
@@ -156,6 +165,19 @@ WORKING RULES
   verified checksum evidence.
 
 SESSION LOG (most recent first; append after each approved task)
+- 2026-12-03: Source-page verification and source page list toggle. Added a
+  default-off reconstruction option that sends only the open page, using an
+  OCR-matched crop or the whole active page when no safe match exists; normalized
+  matching, padded bounded JPEG, explicit image-capable model validation, no
+  model/page fallback, source fingerprint folded into the cache context hash, and
+  image support in OpenAI-compatible, Ollama, Anthropic and Gemini streams.
+  Added the persisted Source panel thumbnail-rail toggle with preserved selection
+  and scroll. Added backend schema/service/route/provider tests, shared contracts,
+  source-page context, component/layout tests and en/my keys. Verified with 520
+  backend tests, 76 web files / 455 web tests, typecheck, lint and production
+  build clean. Built as 1.1.8; the packaged build passed 12/12 smoke steps in
+  18 s. Full install/uninstall/reinstall QA was not repeated because a 1.1.7
+  installation is present; no GitHub release asset has been published.
 - 2026-12-03: Floating text reconstruction. Added a draggable/resizable editor
   panel with accurate/grammar/context modes, optional bounded surrounding
   context, custom instructions, streaming/Stop/Retry, side-by-side diff,

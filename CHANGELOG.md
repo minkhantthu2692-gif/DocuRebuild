@@ -4,6 +4,45 @@ All notable changes to DocuRebuild are recorded here. This project follows
 [Semantic Versioning](https://semver.org/) and the desktop application is the
 supported 1.0 distribution.
 
+## [1.1.8] - 2026-12-03
+
+A Windows x64 feature build adding optional source-page verification to the text
+reconstruction panel and a persistent source-page-list toggle on top of 1.1.7.
+
+### Added
+
+- **Verify reconstruction against the open source page.** An advanced option in
+  the reconstruction panel can attach a bounded JPEG crop of the active source
+  page to the request. The crop is derived from the latest successful, non-stale
+  OCR blocks that match the selected text; when no safe match exists, only the
+  current page image is used. The model is instructed to compare the visual
+  source, recover missing content only when it is legible, preserve numbers,
+  technical terms, equations and meaning, and mark unclear readings instead of
+  inventing them. The option is off by default, never sends other pages, never
+  falls back to a different model and is included in the reconstruction cache
+  identity. The UI warns and blocks the request when no source page is open or
+  the routed model does not accept image input. Image payloads use the same
+  OpenAI-compatible, Ollama, Anthropic and Gemini request shapes as the existing
+  vision tasks.
+- **Persistent source-page-list toggle.** A compact icon in the Source panel
+  toolbar hides or restores the thumbnail rail without changing the selected
+  page or its scroll position. The preference is stored with the workspace layout
+  and survives restarts; the viewer resizes into the freed space.
+
+### Verification
+
+520 backend tests, 76 web files / 455 web tests, typecheck, lint and production
+build clean. The packaged 1.1.8 build reported version 1.1.8 and passed all 12
+`npm run smoke:desktop` steps in 18 s. Full install -> uninstall -> reinstall QA
+was not repeated because a 1.1.7 installation is present on this machine.
+
+### Build
+
+Installer: `dist/desktop-installer/DocuRebuild-1.1.8-setup.exe`, 201,357,069
+bytes (192.03 MiB), SHA-256
+`42934EC83321E16AFE4B1DD92051306F2428668E556ECD11800747944D4267F4`. No code
+signing certificate is configured and no GitHub release asset was published.
+
 ## [1.1.7] - 2026-12-03
 
 A Windows x64 feature build adding the floating text reconstruction panel on top

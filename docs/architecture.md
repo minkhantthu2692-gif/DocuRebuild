@@ -118,7 +118,7 @@ DocuRebuild.exe (Electron)
 | `services.ai_vision` | Page and region image encoding, normalized-to-source rectangle mapping and filtering, one-crop equation transcription and one-crop table reading through routed tasks |
 | `services.ai_usage` | Metadata-only AI request ledger: rolling counts, token totals, verified cost, task/connection breakdowns and history |
 | `services.translator` | Floating translator prompt/catalog handling, bounded chunk splitting and cache/history using the `translation` task |
-| `services.reconstruction` | Text reconstruction prompts for accurate/grammar/context modes, request validation, bounded context fingerprinting, chunk orchestration and project-local cache/history using the `reconstruction` task |
+| `services.reconstruction` | Text reconstruction prompts for accurate/grammar/context modes, request validation, bounded context fingerprinting, optional active-page OCR-matched image evidence, chunk orchestration and project-local cache/history using the `reconstruction` task |
 | `services.text_match` | Shared local text normalization (NFKC, case folding, whitespace collapse), conservative sequence-matcher similarity and resolved model-key helpers for translator and reconstruction reuse |
 | `services.ai_secrets` | Encrypted, write-only arbitrary secret IDs (`connkey:<uuid>`) in the local data folder, with a generated master key; never returns the plain value |
 | `services.ai_migrate` | One-time, explicit migration of legacy text/vision profiles and encrypted keys into the connection platform, keeping the old JSON as a backup |
@@ -1577,6 +1577,21 @@ src/
   `GET/DELETE .../reconstruction/history` expose the same local-only controls.
   The panel never edits the document until the user chooses Insert or Replace
   selection; each editor action is one Tiptap transaction so Undo still works.
+- `source_verification` on the reconstruction request attaches only the active
+  source page. `build_source_evidence()` reads the latest successful, non-stale
+  OCR run for that page, normalizes the selected text, matches OCR blocks by
+  direct containment or a conservative similarity floor, and crops their
+  bounding box with padding. When no safe match exists it uses the whole active
+  page, never another page. The crop is RGB JPEG, capped at 1600 px and quality
+  85. `ensure_image_input()` validates the exact routed model before any call;
+  there is no model or fallback substitution. Streaming adapters send the image
+  with each provider's native shape. The source fingerprint (page id, display
+  asset id, page update time, OCR run id, crop coordinates or `page`) is folded
+  into the context hash, so text-only and visual results have separate cache
+  identities. Images are request-only and never persisted in cache or history.
+- `WorkspaceLayout.sourcePagesVisible` persists the Source panel thumbnail rail
+  state. The rail keeps its scroll position and the active page while hidden; the
+  viewer expands into the freed space.
 - `POST .../ocr/blocks/{block_id}/ai-suggestions` loads the block and run, refuses
   missing, unfinished or stale OCR results, and sends the **block text only** through
   the `ocr_cleanup` route with a fixed correction prompt. The network call happens

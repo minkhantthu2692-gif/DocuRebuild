@@ -159,7 +159,25 @@ def reconstruct(
     provider, model = _model_names(session, connection_id, model_id)
     model_key = reconstruction_service.model_key(connection_id, model_id)
 
-    context_hash = reconstruction_service.context_fingerprint(context)
+    source_evidence = None
+    if payload.source_verification:
+        if not payload.source_page_id:
+            raise AppError(
+                422,
+                "reconstruction_source_required",
+                "Open a source page before verifying against the original.",
+            )
+        ai_router.ensure_image_input(session, connection_id, model_id)
+        source_evidence = reconstruction_service.build_source_evidence(
+            directory,
+            payload.source_page_id,
+            text,
+        )
+
+    context_hash = reconstruction_service.source_context_fingerprint(
+        context,
+        source_evidence.fingerprint if source_evidence is not None else "",
+    )
     chunks = reconstruction_service.split_chunks(text, payload.character_limit)
 
     hits: list[dict[str, Any] | None] = []
@@ -190,12 +208,20 @@ def reconstruct(
     confirm_paid = payload.confirm_paid
     touch_project(session, project)
 
-    system_prompt = reconstruction_service.build_system_prompt(payload.mode)
+    system_prompt = reconstruction_service.build_system_prompt(
+        payload.mode,
+        source_verification=source_evidence is not None,
+    )
     project_id = project.id
     mode = payload.mode
     instructions = payload.instructions
     character_limit = payload.character_limit
     allow_similar = payload.allow_similar
+    source_image = source_evidence.image_b64 if source_evidence is not None else None
+    source_page_id = source_evidence.page_id if source_evidence is not None else None
+    source_page_number = (
+        source_evidence.page_number if source_evidence is not None else None
+    )
 
     def events():
         collected: list[str] = []
@@ -216,6 +242,9 @@ def reconstruct(
                 "context_characters": len(context),
                 "provider": provider,
                 "model": model,
+                "source_verification": source_evidence is not None,
+                "source_page_id": source_page_id,
+                "source_page_number": source_page_number,
             }
         )
 
@@ -242,6 +271,7 @@ def reconstruct(
                         mode=mode,
                         instructions=instructions,
                         context=context,
+                        source_verification=source_evidence is not None,
                     )
                     chunk_parts: list[str] = []
                     for event in ai_router.stream_complete(
@@ -249,6 +279,7 @@ def reconstruct(
                         "reconstruction",
                         system_prompt=system_prompt,
                         user_text=user_text,
+                        image_b64=source_image,
                         connection_id=connection_id,
                         model_id=model_id,
                         project_id=project_id,

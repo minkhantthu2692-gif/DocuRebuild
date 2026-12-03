@@ -46,6 +46,10 @@ import { LocalBackupsDialog } from "@/components/workspace/local-backups-dialog"
 import { ProjectActivityDialog } from "@/components/workspace/project-activity-dialog";
 import { RestorePagesDialog } from "@/components/workspace/restore-pages-dialog";
 import { SourcePanel } from "@/components/workspace/source-panel";
+import {
+  SourcePageContext,
+  type ActiveSourcePage,
+} from "@/components/workspace/source-context";
 import { WorkspaceActionsProvider } from "@/components/workspace/workspace-actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -195,6 +199,24 @@ export function WorkspacePage() {
     [reconstructionOpen, reconstructionBridge, registerReconstructionBridge],
   );
 
+  const [activeSourcePage, setActiveSourcePage] = useState<ActiveSourcePage | null>(
+    null,
+  );
+  const registerActiveSourcePage = useCallback((page: ActiveSourcePage | null) => {
+    setActiveSourcePage(page);
+    return () =>
+      setActiveSourcePage((current) =>
+        current?.pageId === page?.pageId ? null : current,
+      );
+  }, []);
+  const sourcePageControls = useMemo(
+    () => ({
+      activePage: activeSourcePage,
+      registerActivePage: registerActiveSourcePage,
+    }),
+    [activeSourcePage, registerActiveSourcePage],
+  );
+
   const containerRef = useRef<HTMLDivElement>(null);
   const [renameOpen, setRenameOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -276,6 +298,7 @@ export function WorkspacePage() {
       <AssistantPanelContext.Provider value={assistantControls}>
       <TranslatorPanelContext.Provider value={translatorControls}>
       <ReconstructionPanelContext.Provider value={reconstructionControls}>
+      <SourcePageContext.Provider value={sourcePageControls}>
       <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex h-panel shrink-0 items-center gap-1.5 border-b border-border/60 bg-background/40 px-2.5 glass-blur">
         <Tooltip>
@@ -416,7 +439,14 @@ export function WorkspacePage() {
                 : undefined
             }
           >
-            <SourcePanel projectId={projectId} className="w-full" />
+            <SourcePanel
+              projectId={projectId}
+              className="w-full"
+              thumbnailsVisible={layout.sourcePagesVisible}
+              onThumbnailsVisibleChange={(visible) =>
+                updateLayout({ sourcePagesVisible: visible })
+              }
+            />
           </div>
         ) : null}
 
@@ -500,6 +530,7 @@ export function WorkspacePage() {
         onOpenChange={setRestorePagesOpen}
       />
       </div>
+      </SourcePageContext.Provider>
       </ReconstructionPanelContext.Provider>
       </TranslatorPanelContext.Provider>
       </AssistantPanelContext.Provider>

@@ -127,14 +127,17 @@ function firePointer(
   fireEvent(node, new MouseEvent(type, { bubbles: true, cancelable: true, ...init }));
 }
 
-function renderPanel() {
+function renderPanel(props: {
+  thumbnailsVisible?: boolean;
+  onThumbnailsVisibleChange?: (visible: boolean) => void;
+} = {}) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   return render(
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <SourcePanel projectId="project-1" />
+        <SourcePanel projectId="project-1" {...props} />
       </TooltipProvider>
     </QueryClientProvider>,
   );
@@ -143,6 +146,43 @@ function renderPanel() {
 beforeAll(async () => {
   initI18n();
   await i18n.changeLanguage("en");
+});
+
+describe("SourcePanel page list", () => {
+  it("reports visibility changes when controlled", () => {
+    const onVisibleChange = vi.fn();
+    renderPanel({
+      thumbnailsVisible: true,
+      onThumbnailsVisibleChange: onVisibleChange,
+    });
+
+    const toggle = screen.getByTestId("source-thumbnails-toggle");
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByLabelText("Source pages")).not.toHaveAttribute(
+      "aria-hidden",
+    );
+
+    fireEvent.click(toggle);
+    expect(onVisibleChange).toHaveBeenCalledWith(false);
+  });
+
+  it("hides the thumbnail rail locally when uncontrolled and restores it", () => {
+    renderPanel();
+
+    const toggle = screen.getByTestId("source-thumbnails-toggle");
+    const list = screen.getByLabelText("Source pages");
+    const pageButton = screen.getByRole("button", { name: "Page 1 of 1" });
+    fireEvent.click(pageButton);
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    expect(list).toHaveAttribute("aria-hidden", "true");
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    expect(list).not.toHaveAttribute("aria-hidden");
+    expect(pageButton).toHaveAttribute("aria-current", "true");
+  });
 });
 
 describe("SourcePanel hand tool", () => {

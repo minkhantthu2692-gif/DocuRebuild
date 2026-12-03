@@ -16,6 +16,8 @@ export interface ReconstructionLayout {
   mode: ReconstructionMode;
   /** Send surrounding document text with the request when the editor has it. */
   contextEnabled: boolean;
+  /** Compare the text with the open source page image during reconstruction. */
+  verifySource: boolean;
   allowSimilar: boolean;
   /** Per-request size guard, in Unicode code points. */
   characterLimit: number;
@@ -50,6 +52,7 @@ export const DEFAULT_RECONSTRUCTION_LAYOUT: ReconstructionLayout = {
   height: 580,
   mode: "accurate",
   contextEnabled: true,
+  verifySource: false,
   allowSimilar: true,
   characterLimit: DEFAULT_CHARACTER_LIMIT,
   allowChunking: true,
@@ -166,6 +169,8 @@ export function readReconstructionLayout(): ReconstructionLayout {
         : DEFAULT_RECONSTRUCTION_LAYOUT.mode,
       contextEnabled:
         parsed.contextEnabled ?? DEFAULT_RECONSTRUCTION_LAYOUT.contextEnabled,
+      verifySource:
+        parsed.verifySource ?? DEFAULT_RECONSTRUCTION_LAYOUT.verifySource,
       allowSimilar:
         parsed.allowSimilar ?? DEFAULT_RECONSTRUCTION_LAYOUT.allowSimilar,
       characterLimit: clampCharacterLimit(

@@ -4,42 +4,45 @@ This is the short, current roadmap for the Windows x64 desktop release.
 `docs/archive/roadmap-detailed.md` keeps the detailed phase-by-phase history;
 `PROJECT_MEMORY.md` records architecture and handover context.
 
-Last updated: 2026-12-03 (v1.1.7 built and smoke-tested from the current tree;
-it adds the floating text reconstruction panel with local cache and history on
-top of 1.1.6's Word-like editor colours, floating translator with local cache,
-history and a 183-language picker, simpler global AI task routing and the single
-glass-blur slider, plus the AI Assistant panel, workspace Full View, the
-source-viewer Hand tool and the smaller desktop payload from 1.1.5. No GitHub
-release asset has been published. v1.1.4 remains the latest published release
-from tag `v1.1.4` at commit `6d17b57`; v1.1.1 remains available. All `01_MUST_HAVE` and `02_SHOULD_HAVE`
+Last updated: 2026-12-03 (v1.1.8 built and smoke-tested from the current tree;
+it adds optional source-page verification to text reconstruction and a
+persistent source-page-list toggle. It sits on 1.1.7's floating text
+reconstruction panel with local cache and history, 1.1.6's Word-like editor
+colours, floating translator with local cache, history and a 183-language
+picker, simpler global AI task routing and the single glass-blur slider, plus
+the AI Assistant panel, workspace Full View, the source-viewer Hand tool and the
+smaller desktop payload from 1.1.5. No GitHub release asset has been published.
+v1.1.4 remains the latest published release from tag `v1.1.4` at commit
+`6d17b57`; v1.1.1 remains available. All `01_MUST_HAVE` and `02_SHOULD_HAVE`
 prompt-pack tasks are complete; the quick-win regression audit found no defect;
 optional tasks 01, 03 and 05 are evaluated, task 01's approved read-only
 cross-page review is implemented, task 04 is applied and verified, task 02
 (PaddleOCR) is evaluated with a decision not to implement, installer locale
 trimming cut the build from 204.19 to 195.92 MB, 1.1.3 added the
-equation-extraction LaTeX normalisation, and 1.1.4 shipped the recorded OCR
-cancellation/stale-run fix. Status docs and the paste-ready handover are
-refreshed in `CONTINUE_PROMPT.md`).
+equation-extraction LaTeX normalisation, 1.1.4 shipped the recorded OCR
+cancellation/stale-run fix, and 1.1.8 adds evidence-bound visual verification of
+reconstructed text. Status docs and the paste-ready handover are refreshed in
+`CONTINUE_PROMPT.md`).
 
 ## Release status
 
-**DocuRebuild 1.1.7 is the current Windows x64 release candidate and has no
+**DocuRebuild 1.1.8 is the current Windows x64 release candidate and has no
 GitHub release asset.** The installer, bundled OCR, local database/storage, BYOK
 AI, backup/restore and export are implemented and verified. Everything labelled
-*Complete* in the 1.x MUST HAVE table plus the 1.1.5/1.1.6 editor and AI
-improvements and the 1.1.7 reconstruction panel ship in
-`DocuRebuild-1.1.7-setup.exe`.
+*Complete* in the 1.x MUST HAVE table, the 1.1.5/1.1.6 editor and AI
+improvements, the 1.1.7 reconstruction panel and the 1.1.8 source verification
+ship in `DocuRebuild-1.1.8-setup.exe`.
 
-Its installer is `dist/desktop-installer/DocuRebuild-1.1.7-setup.exe`
-(201,349,405 bytes, 192.02 MiB, SHA-256
-`CCC9550FB48BF44B64C1C0444DA6254AB0031E1956253FA3E245F7883F36BE6E`). The
-packaged `win-unpacked` build reported version 1.1.7 and passed all 12
-`npm run smoke:desktop` steps in 14 s. The release adds Word-like text,
-highlight and paragraph colours; the floating translator with local cache,
-history and a searchable 183-language ISO 639-1 picker; the floating text
-reconstruction panel with local cache and history; simpler global AI task
-routing; the single glass-blur slider; the AI Assistant panel; workspace Full
-View; the source-viewer Hand tool; and the smaller desktop payload.
+Its installer is `dist/desktop-installer/DocuRebuild-1.1.8-setup.exe`
+(201,357,069 bytes, 192.03 MiB, SHA-256
+`42934EC83321E16AFE4B1DD92051306F2428668E556ECD11800747944D4267F4`). The
+packaged `win-unpacked` build reported version 1.1.8 and passed all 12
+`npm run smoke:desktop` steps in 18 s. The release adds optional source-page
+verification for reconstruction, with OCR-matched cropping, image-capable model
+validation and no cross-page fallback, plus the persistent source-page-list
+toggle. Full install -> uninstall -> reinstall QA was not repeated because a
+user 1.1.7 installation is present on this machine; the packaged payload smoke
+passed and the NSIS installer built without signing configured.
 
 **The latest published release remains
 [v1.1.4](https://github.com/minkhantthu2692-gif/DocuRebuild/releases/tag/v1.1.4)
@@ -51,6 +54,43 @@ asset was re-downloaded anonymously and matched that size and hash. It adds OCR
 cancellation and stale-run recovery on top of 1.1.3. The installed build passed
 12/12 desktop smoke steps in 13 s, and install -> smoke -> uninstall (project data
 retained) -> reinstall was verified on Windows 11 x64.
+
+**The local 1.1.7 installer is**
+`dist/desktop-installer/DocuRebuild-1.1.7-setup.exe` (201,349,405 bytes, 192.02
+MiB, SHA-256
+`CCC9550FB48BF44B64C1C0444DA6254AB0031E1956253FA3E245F7883F36BE6E`); its
+packaged build passed 12/12 smoke steps in 14 s. It is not published.
+
+## 1.1.8 release contents
+
+**Source-page verification for reconstruction.** The reconstruction panel gained
+an advanced, default-off option that attaches only the open source page to the
+`reconstruction` request. The backend reads that page's latest successful,
+non-stale OCR run, normalizes the selected text, finds matching OCR blocks by
+direct containment or a conservative similarity floor, and crops their bounding
+box with padding. If no safe match exists it sends the full active page, never
+another page. The crop is a bounded RGB JPEG (1600 px maximum). The prompt tells
+the model to compare the visual source, repair only what is legible, preserve
+numbers, terms, equations and meaning, and mark uncertain readings instead of
+inventing them. The exact routed model must accept image input; the UI checks
+the model catalogue, the backend refuses with `ai_model_missing_vision`, and no
+fallback model is silently substituted. The source fingerprint (page, display
+asset, page update time, OCR run and crop) is folded into the cache context hash,
+so text-only and visual results never share entries. Images are request-only and
+are not stored in cache or history. Streaming adapters support OpenAI-compatible,
+Ollama, Anthropic and Gemini image shapes.
+
+**Persistent source-page list.** A compact Source panel toolbar button hides and
+restores the thumbnail rail. The rail stays mounted, keeps its scroll position
+and the active page, and the viewer expands into the freed space. The
+`sourcePagesVisible` preference persists with the workspace layout. Tooltip,
+pressed state and accessible labels are present in English and Burmese.
+
+Current tree verification: 520 backend tests, 76 web files / 455 web tests,
+typecheck, lint and production build clean. The packaged build passed 12/12
+smoke steps in 18 s. The full install/uninstall/reinstall sequence was not run
+because a 1.1.7 installation is present; no GitHub release asset has been
+published.
 
 ## 1.1.7 release contents
 
@@ -398,7 +438,7 @@ prompt pack are complete. Each task has a detailed evidence section in
 | 01 MUST HAVE | Real-scan OCR baseline, accessibility audit, large-document performance/cancellation, desktop E2E smoke suite | `docs/ocr-benchmark.md`, `docs/performance.md`, `npm run smoke:desktop`, archived report §§13-15 | `8cb208c`, `09b5f99`, `ad7809d` |
 | 02 SHOULD HAVE | Page-wide figure detection, page-wide equation proposals, nested table separation, opaque PDF drawing extraction | `docs/figure-detection.md`, `docs/archive/task-history/should-have.md`, archived report §16 | `04f0b5f`, `0708826`, `25ffbc7`, `0d2aa0e` |
 
-Current tree verification: 516 backend tests, 76 web files / 451 tests,
+Current tree verification: 520 backend tests, 76 web files / 455 tests,
 typecheck, lint and production build clean. These commits are on `main` after
 the v1.1.1 release tag. The locally verified 1.1.2 and 1.1.3 installers carry
 the post-v1.1.1 work (1.1.3 adds the equation-extraction normalisation); the
@@ -406,8 +446,9 @@ locally verified 1.1.4 build adds OCR cancellation and stale-run recovery. The
 1.1.7 tree adds Word-like editor colours, the floating translator with a
 183-language picker, the floating text reconstruction panel with local cache and
 history, simpler AI task routing, the blur slider, the AI Assistant panel, Full
-View and the smaller payload; it is built and smoke-tested, with no GitHub
-release asset published.
+View and the smaller payload. The 1.1.8 tree adds optional source-page
+verification and the persistent source-page-list toggle; it is built and
+smoke-tested, with no GitHub release asset published.
 
 ## Known gaps for a wider (non-Windows) production release
 

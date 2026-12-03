@@ -1,4 +1,4 @@
-﻿import {
+import {
   ArrowLeft,
   ArrowRight,
   ChevronLeft,
@@ -11,6 +11,8 @@
   ListChecks,
   Maximize2,
   MoreHorizontal,
+  PanelLeftClose,
+  PanelLeftOpen,
   RotateCcw,
   RotateCw,
   ScanSearch,
@@ -26,7 +28,15 @@
   ZoomOut,
   type LucideIcon,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
@@ -38,6 +48,7 @@ import type {
   RegionProposal,
 } from "@docurebuild/shared-types";
 
+import { useSourcePage } from "@/components/workspace/source-context";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -98,6 +109,8 @@ interface SourcePanelProps {
   projectId: string;
   className?: string;
   onContentInserted?: () => void;
+  thumbnailsVisible?: boolean;
+  onThumbnailsVisibleChange?: (visible: boolean) => void;
 }
 
 type ViewScale =
@@ -206,6 +219,7 @@ interface PageThumbnailsProps {
   pages: PageSummary[];
   projectId: string;
   selectedId: string | null;
+  visible: boolean;
   onSelect: (pageId: string) => void;
   onMove: (pageId: string, targetId: string) => void;
   labelFor: (page: PageSummary) => string;
@@ -216,17 +230,43 @@ function PageThumbnails({
   pages,
   projectId,
   selectedId,
+  visible,
   onSelect,
   onMove,
   labelFor,
   groupLabel,
 }: PageThumbnailsProps) {
   const [draggingId, setDraggingId] = useState<string | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const scrollPosition = useRef({ top: 0, left: 0 });
+  const wasVisible = useRef(visible);
+
+  useLayoutEffect(() => {
+    const node = scrollRef.current;
+    if (!node) return;
+    if (visible && !wasVisible.current) {
+      node.scrollTop = scrollPosition.current.top;
+      node.scrollLeft = scrollPosition.current.left;
+    }
+    wasVisible.current = visible;
+  }, [visible]);
 
   return (
     <div
+      ref={scrollRef}
       aria-label={groupLabel}
-      className="scrollbar-thin flex shrink-0 flex-row gap-2 overflow-x-auto border-t border-border/60 bg-background/30 p-2 sm:w-20 sm:flex-col sm:overflow-y-auto sm:overflow-x-hidden sm:border-r sm:border-t-0"
+      aria-hidden={visible ? undefined : true}
+      onScroll={(event) => {
+        if (!visible) return;
+        scrollPosition.current = {
+          top: event.currentTarget.scrollTop,
+          left: event.currentTarget.scrollLeft,
+        };
+      }}
+      className={cn(
+        "scrollbar-thin shrink-0 flex-row gap-2 overflow-x-auto border-t border-border/60 bg-background/30 p-2 sm:w-20 sm:flex-col sm:overflow-y-auto sm:overflow-x-hidden sm:border-r sm:border-t-0",
+        visible ? "flex" : "hidden",
+      )}
     >
       {pages.map((page) => {
         const selected = page.id === selectedId;
@@ -282,10 +322,17 @@ function PageThumbnails({
   );
 }
 
-export function SourcePanel({ projectId, className, onContentInserted }: SourcePanelProps) {
+export function SourcePanel({
+  projectId,
+  className,
+  onContentInserted,
+  thumbnailsVisible: thumbnailsVisibleProp,
+  onThumbnailsVisibleChange,
+}: SourcePanelProps) {
   const { t } = useTranslation("workspace");
   const { t: tCommon } = useTranslation("common");
   const { t: tError, i18n } = useTranslation("errors");
+  const { registerActivePage } = useSourcePage();
   const queryClient = useQueryClient();
   const pagesQuery = usePages(projectId);
   const metaQuery = useAppMeta();
@@ -301,6 +348,12 @@ export function SourcePanel({ projectId, className, onContentInserted }: SourceP
   const deletePage = useDeletePage(projectId);
   const reorderPages = useReorderPages(projectId);
   const errorMessage = useApiErrorMessage();
+  const [thumbnailsVisibleLocal, setThumbnailsVisibleLocal] = useState(true);
+  const thumbnailsVisible = thumbnailsVisibleProp ?? thumbnailsVisibleLocal;
+  const setThumbnailsVisible = (visible: boolean) => {
+    if (onThumbnailsVisibleChange) onThumbnailsVisibleChange(visible);
+    else setThumbnailsVisibleLocal(visible);
+  };
 
   const [importJobId, setImportJobId] = useState<string | null>(null);
   const importJobQuery = useImportJob(projectId, importJobId);
@@ -413,6 +466,19 @@ export function SourcePanel({ projectId, className, onContentInserted }: SourceP
   useEffect(() => {
     setScale({ kind: "fit" });
   }, [currentPage?.id]);
+
+  const activePageId = currentPage?.id ?? null;
+  const activePageNumber = currentPage?.page_number ?? null;
+  useEffect(() => {
+    if (!activePageId || activePageNumber === null) {
+      registerActivePage(null);
+      return;
+    }
+    return registerActivePage({
+      pageId: activePageId,
+      pageNumber: activePageNumber,
+    });
+  }, [activePageId, activePageNumber, registerActivePage]);
 
   // Cancel an unfinished marquee whenever the page changes; coordinates from
   // one page must never be applied to another.
@@ -977,6 +1043,28 @@ export function SourcePanel({ projectId, className, onContentInserted }: SourceP
         ) : null}
 
         <div className="ml-auto flex items-center gap-0.5">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant={thumbnailsVisible ? "secondary" : "ghost"}
+                size="icon-xs"
+                aria-label={t(
+                  thumbnailsVisible
+                    ? "thumbnailsToggle.hide"
+                    : "thumbnailsToggle.show",
+                )}
+                aria-pressed={thumbnailsVisible}
+                disabled={pages.length === 0}
+                onClick={() => setThumbnailsVisible(!thumbnailsVisible)}
+                data-testid="source-thumbnails-toggle"
+              >
+                {thumbnailsVisible ? <PanelLeftClose /> : <PanelLeftOpen />}
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              {t(thumbnailsVisible ? "thumbnailsToggle.hide" : "thumbnailsToggle.show")}
+            </TooltipContent>
+          </Tooltip>
           <Button
             variant="ghost"
             size="sm"
@@ -1458,6 +1546,7 @@ export function SourcePanel({ projectId, className, onContentInserted }: SourceP
               pages={pages}
               projectId={projectId}
               selectedId={currentPage.id}
+              visible={thumbnailsVisible}
               onSelect={setSelectedId}
               onMove={movePage}
               labelFor={labelFor}

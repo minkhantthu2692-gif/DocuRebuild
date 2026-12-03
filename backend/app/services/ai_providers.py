@@ -1205,17 +1205,28 @@ def _openai_stream(
     model: str,
     system_prompt: str,
     user_text: str,
+    image_b64: str | None,
     api_key: str | None,
     temperature: float,
     timeout: float,
     history: list[dict[str, str]] | None,
 ) -> Iterator[StreamChunk]:
+    if image_b64:
+        user_content: Any = [
+            {"type": "text", "text": user_text},
+            {
+                "type": "image_url",
+                "image_url": {"url": f"data:image/jpeg;base64,{image_b64}"},
+            },
+        ]
+    else:
+        user_content = user_text
     payload = {
         "model": model,
         "messages": [
             {"role": "system", "content": system_prompt},
             *_history_messages(history),
-            {"role": "user", "content": user_text},
+            {"role": "user", "content": user_content},
         ],
         "temperature": temperature,
         "stream": True,
@@ -1251,17 +1262,21 @@ def _ollama_stream(
     model: str,
     system_prompt: str,
     user_text: str,
+    image_b64: str | None,
     api_key: str | None,
     temperature: float,
     timeout: float,
     history: list[dict[str, str]] | None,
 ) -> Iterator[StreamChunk]:
+    message: dict[str, Any] = {"role": "user", "content": user_text}
+    if image_b64:
+        message["images"] = [image_b64]
     payload = {
         "model": model,
         "messages": [
             {"role": "system", "content": system_prompt},
             *_history_messages(history),
-            {"role": "user", "content": user_text},
+            message,
         ],
         "stream": True,
         "options": {"temperature": temperature},
@@ -1298,11 +1313,25 @@ def _anthropic_stream(
     model: str,
     system_prompt: str,
     user_text: str,
+    image_b64: str | None,
     api_key: str | None,
     temperature: float,
     timeout: float,
     history: list[dict[str, str]] | None,
 ) -> Iterator[StreamChunk]:
+    content: list[dict[str, Any]] = []
+    if image_b64:
+        content.append(
+            {
+                "type": "image",
+                "source": {
+                    "type": "base64",
+                    "media_type": "image/jpeg",
+                    "data": image_b64,
+                },
+            }
+        )
+    content.append({"type": "text", "text": user_text})
     payload = {
         "model": model,
         "max_tokens": 8192,
@@ -1310,7 +1339,7 @@ def _anthropic_stream(
         "system": system_prompt,
         "messages": [
             *_history_messages(history),
-            {"role": "user", "content": [{"type": "text", "text": user_text}]},
+            {"role": "user", "content": content},
         ],
         "stream": True,
     }
@@ -1350,12 +1379,18 @@ def _gemini_stream(
     model: str,
     system_prompt: str,
     user_text: str,
+    image_b64: str | None,
     api_key: str | None,
     temperature: float,
     timeout: float,
     history: list[dict[str, str]] | None,
 ) -> Iterator[StreamChunk]:
     model_id = model[len("models/") :] if model.startswith("models/") else model
+    parts: list[dict[str, Any]] = [{"text": user_text}]
+    if image_b64:
+        parts.append(
+            {"inlineData": {"mimeType": "image/jpeg", "data": image_b64}}
+        )
     prior = [
         {
             "role": "model" if item["role"] == "assistant" else "user",
@@ -1365,7 +1400,7 @@ def _gemini_stream(
     ]
     payload = {
         "systemInstruction": {"parts": [{"text": system_prompt}]},
-        "contents": [*prior, {"role": "user", "parts": [{"text": user_text}]}],
+        "contents": [*prior, {"role": "user", "parts": parts}],
         "generationConfig": {"temperature": temperature},
     }
     with _open_stream(
@@ -1407,6 +1442,7 @@ def stream(
     system_prompt: str,
     user_text: str,
     api_key: str | None,
+    image_b64: str | None = None,
     temperature: float = 0.0,
     timeout: float = DEFAULT_TIMEOUT,
     history: list[dict[str, str]] | None = None,
@@ -1426,16 +1462,49 @@ def stream(
         )
     if spec.kind == "ollama":
         return _ollama_stream(
-            base_url, model, system_prompt, user_text, api_key, temperature, timeout, history
+            base_url,
+            model,
+            system_prompt,
+            user_text,
+            image_b64,
+            api_key,
+            temperature,
+            timeout,
+            history,
         )
     if spec.kind == "anthropic":
         return _anthropic_stream(
-            base_url, model, system_prompt, user_text, api_key, temperature, timeout, history
+            base_url,
+            model,
+            system_prompt,
+            user_text,
+            image_b64,
+            api_key,
+            temperature,
+            timeout,
+            history,
         )
     if spec.kind == "gemini":
         return _gemini_stream(
-            base_url, model, system_prompt, user_text, api_key, temperature, timeout, history
+            base_url,
+            model,
+            system_prompt,
+            user_text,
+            image_b64,
+            api_key,
+            temperature,
+            timeout,
+            history,
         )
     return _openai_stream(
-        spec, base_url, model, system_prompt, user_text, api_key, temperature, timeout, history
+        spec,
+        base_url,
+        model,
+        system_prompt,
+        user_text,
+        image_b64,
+        api_key,
+        temperature,
+        timeout,
+        history,
     )

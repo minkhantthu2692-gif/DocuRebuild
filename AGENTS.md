@@ -26,7 +26,7 @@ scope for 1.x.
 | `SECURITY.md` | Vulnerability reporting and credential scope |
 | `docs/archive/` | Historical records (detailed roadmap, QA report, old progress log); not current truth |
 
-Current release: **v1.1.7** (Windows x64; built and smoke-tested on 3 December
+Current release: **v1.1.8** (Windows x64; built and smoke-tested on 3 December
 2026, no GitHub release asset published yet). The latest published release
 remains **v1.1.4** (28 November 2026). All
 prompt-pack tasks are complete; no task is pending. Remaining items are recorded

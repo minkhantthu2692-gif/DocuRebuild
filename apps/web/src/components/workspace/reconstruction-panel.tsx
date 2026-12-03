@@ -11,6 +11,7 @@ import {
   Minus,
   RefreshCw,
   RotateCcw,
+  ScanText,
   Search,
   Sparkles,
   Square,
@@ -46,7 +47,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { useAiTasks } from "@/hooks/use-ai";
+import { useAiModels, useAiTasks } from "@/hooks/use-ai";
 import { useApiErrorMessage } from "@/hooks/use-api-error";
 import {
   useClearReconstructionCache,
@@ -74,6 +75,7 @@ import { cn } from "@/lib/utils";
 import { usePaidAiGuard } from "./paid-ai-confirm-dialog";
 import { ProposalDiff } from "./proposal-diff";
 import { useReconstructionPanel } from "./reconstruction-context";
+import { useSourcePage } from "./source-context";
 
 interface StreamError {
   code: string;
@@ -101,6 +103,7 @@ export function ReconstructionPanel({ projectId }: { projectId: string }) {
   const errorMessage = useApiErrorMessage();
   const locale = resolveLocale(i18n.resolvedLanguage);
   const { setOpen, bridge } = useReconstructionPanel();
+  const { activePage } = useSourcePage();
   const { requestApproval, paidDialog } = usePaidAiGuard();
 
   const viewport = useViewport();
@@ -132,6 +135,13 @@ export function ReconstructionPanel({ projectId }: { projectId: string }) {
 
   const tasksQuery = useAiTasks();
   const taskStatus = tasksQuery.data?.tasks.reconstruction;
+  const visionModelsQuery = useAiModels(
+    taskStatus?.connection_id ?? null,
+    { capability: "vision", availableOnly: true },
+    layout.verifySource && Boolean(taskStatus?.connection_id),
+  );
+  const activePageRef = useRef(activePage);
+  activePageRef.current = activePage;
   const historyQueryResult = useReconstructionHistory(
     projectId,
     historyQuery,
@@ -152,6 +162,34 @@ export function ReconstructionPanel({ projectId }: { projectId: string }) {
     Math.ceil(characterCount / layout.characterLimit),
   );
   const blockedByLimit = overCharacterLimit && !layout.allowChunking;
+  const visionModelMatches =
+    visionModelsQuery.data?.some(
+      (model) => model.model_id === taskStatus?.model_id,
+    ) ?? false;
+  const needsVisionModel = layout.verifySource && Boolean(taskStatus?.configured);
+  const visionModelUnsupported =
+    needsVisionModel &&
+    !visionModelsQuery.isLoading &&
+    Boolean(visionModelsQuery.data) &&
+    !visionModelMatches;
+  const visionModelCheckFailed = needsVisionModel && visionModelsQuery.isError;
+  const sourceVerificationBlocked =
+    layout.verifySource &&
+    (!activePage ||
+      visionModelUnsupported ||
+      visionModelCheckFailed ||
+      (needsVisionModel && visionModelsQuery.isLoading));
+  const sourceVerificationWarning = layout.verifySource
+    ? !activePage
+      ? t("reconstruction.verifySource.noPage")
+      : visionModelUnsupported
+        ? t("reconstruction.verifySource.modelUnsupported", {
+            model: taskStatus?.model_display_name ?? taskStatus?.model_id ?? "",
+          })
+        : visionModelCheckFailed
+          ? t("reconstruction.verifySource.modelCheckFailed")
+          : null
+    : null;
 
   const bounds = resolveReconstructionBounds(layout, viewport);
 
@@ -348,6 +386,10 @@ export function ReconstructionPanel({ projectId }: { projectId: string }) {
       );
       return;
     }
+    if (layoutRef.current.verifySource && !activePageRef.current) {
+      toast.error(t("reconstruction.verifySource.noPage"));
+      return;
+    }
     const bypassCache = options.bypassCache ?? false;
     const approved = await requestApproval(taskStatus);
     if (!approved) return;
@@ -355,6 +397,9 @@ export function ReconstructionPanel({ projectId }: { projectId: string }) {
     const context = layoutRef.current.contextEnabled
       ? bridge?.getContextText(text) ?? ""
       : "";
+    const sourcePage = layoutRef.current.verifySource
+      ? activePageRef.current
+      : null;
     lastRequestRef.current = { text, bypassCache };
     setStreaming(true);
     setStopped(false);
@@ -380,6 +425,8 @@ export function ReconstructionPanel({ projectId }: { projectId: string }) {
           character_limit: layoutRef.current.characterLimit,
           allow_chunking: layoutRef.current.allowChunking,
           confirm_paid: Boolean(taskStatus?.cost_class === "paid"),
+          source_verification: Boolean(sourcePage),
+          source_page_id: sourcePage?.pageId ?? null,
         },
         controller.signal,
       );
@@ -712,6 +759,19 @@ export function ReconstructionPanel({ projectId }: { projectId: string }) {
                         <span className="flex-1 text-2xs font-medium text-muted-foreground">
                           {t("reconstruction.output")}
                         </span>
+                        {meta?.source_verification ? (
+                          <Badge
+                            variant="secondary"
+                            className="me-1 gap-1 text-2xs"
+                          >
+                            <ScanText className="size-2.5" />
+                            {meta.source_page_number
+                              ? t("reconstruction.verifySource.badgePage", {
+                                  page: meta.source_page_number,
+                                })
+                              : t("reconstruction.verifySource.badge")}
+                          </Badge>
+                        ) : null}
                         {cacheMode ? (
                           <Badge
                             variant={cached ? "secondary" : "outline"}
@@ -940,12 +1000,47 @@ export function ReconstructionPanel({ projectId }: { projectId: string }) {
                             </span>
                           </span>
                         </label>
+                        <div>
+                          <label className="flex items-start gap-2">
+                            <Switch
+                              checked={layout.verifySource}
+                              onChange={(event) =>
+                                updateLayout({ verifySource: event.target.checked })
+                              }
+                              aria-label={t("reconstruction.verifySource.label")}
+                              className="mt-0.5"
+                            />
+                            <span>
+                              <span className="block text-2xs font-medium">
+                                {t("reconstruction.verifySource.label")}
+                              </span>
+                              <span className="block text-2xs leading-relaxed text-muted-foreground">
+                                {t("reconstruction.verifySource.hint")}
+                              </span>
+                            </span>
+                          </label>
+                          {layout.verifySource && activePage ? (
+                            <p className="mt-1.5 ps-11 text-2xs leading-relaxed text-muted-foreground">
+                              {t("reconstruction.verifySource.page", {
+                                page: activePage.pageNumber,
+                              })}
+                            </p>
+                          ) : null}
+                        </div>
                       </div>
                     ) : null}
                   </div>
                 </div>
 
                 <div className="shrink-0 border-t border-border/60 px-2.5 py-2">
+                  {sourceVerificationWarning ? (
+                    <p
+                      role="alert"
+                      className="mb-1.5 text-2xs leading-relaxed text-warning"
+                    >
+                      {sourceVerificationWarning}
+                    </p>
+                  ) : null}
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Button
                       variant="ghost"
@@ -967,6 +1062,7 @@ export function ReconstructionPanel({ projectId }: { projectId: string }) {
                           variant="outline"
                           size="sm"
                           className="h-control-sm px-2 text-2xs"
+                          disabled={sourceVerificationBlocked}
                           onClick={() =>
                             void runReconstruction({ bypassCache: true })
                           }
@@ -987,7 +1083,11 @@ export function ReconstructionPanel({ projectId }: { projectId: string }) {
                       ) : (
                         <Button
                           size="sm"
-                          disabled={!sourceText.trim() || blockedByLimit}
+                          disabled={
+                            !sourceText.trim() ||
+                            blockedByLimit ||
+                            sourceVerificationBlocked
+                          }
                           onClick={() => void runReconstruction()}
                         >
                           <WandSparkles className="size-3.5" />

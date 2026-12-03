@@ -4,13 +4,15 @@ This is the durable context file for DocuRebuild. A new AI agent (or a new human
 developer) should be able to read this document and `AGENTS.md`, clone the
 repository, run the checks and continue work without any previous conversation.
 
-Last updated: 2026-12-03 (v1.1.7 built and smoke-tested from the current tree;
-it adds the floating text reconstruction panel with its local cache and history
-on top of 1.1.6's Word-like editor colours, floating translator with its local
-cache/history and 183-language picker, simpler global AI task routing and the
-single glass-blur slider, plus the AI Assistant panel, workspace Full View, the
-source-viewer Hand tool and the smaller desktop payload added in 1.1.5. The
-v1.1.7 installer is recorded below; no GitHub release asset has been published.
+Last updated: 2026-12-03 (v1.1.8 built and smoke-tested from the current tree;
+it adds optional source-page verification to text reconstruction and a
+persistent source-page-list toggle on top of 1.1.7's floating reconstruction
+panel with its local cache and history. 1.1.7 sits on 1.1.6's Word-like editor
+colours, floating translator with its local cache/history and 183-language
+picker, simpler global AI task routing and the single glass-blur slider, plus
+the AI Assistant panel, workspace Full View, the source-viewer Hand tool and the
+smaller desktop payload added in 1.1.5. The v1.1.8 installer is recorded below;
+no GitHub release asset has been published.
 Optional tasks evaluated: region proposals
 kept derived with a read-only cross-page review (§10 item 16), provider quota
 report-only (§10 item 17), platform posture (§10 item 18); installer footprint
@@ -191,7 +193,7 @@ switch to the desktop app.
 | AI (BYOK) | Complete for the supported scope | Local Ollama + custom OpenAI-compatible + 12 cloud adapters, dynamic models, encrypted keys, rotation/failover, one global default route with per-task overrides, limits/budget, consent, metadata-only usage |
 | AI Assistant chat | Complete in the unreleased tree | Resizable editor panel, project-local sessions/history, BYOK streaming with Stop/Retry/Regenerate/Copy, language preference, six editable prompts, validated attachments, local-first semantic response cache with bounded AI matching and paid-call protection |
 | Floating translator | Complete in the unreleased tree | Draggable/resizable editor panel with remembered geometry and minimize, Auto Detect or all 183 ISO 639-1 languages in a searchable picker with recent-language grouping and locale-aware ordering, five styles, optional instructions, streaming/Stop, copy/paste/swap, insert-at-end into the editor, scrollable body with a pinned action row and in-flow expandable Advanced section, live Unicode-aware character count against a configurable per-request limit (1,000 default, 100–20,000), ordered chunking or refusal over the limit (never truncation), project-local exact/normalized/near-identical cache with a visible hit badge and real-AI retry, searchable history; uses the `translation` AI task and the global default route |
-| Floating text reconstruction | Complete in the unreleased tree | Draggable/resizable panel with remembered geometry and minimize, accurate/grammar/context modes, optional bounded surrounding-document context, custom instructions, streaming/Stop/Retry with real AI, side-by-side diff, unresolved readings kept in brackets, copy/accept/back-to-original/insert-at-end/replace-selection actions that never overwrite text until chosen, project-local exact/normalized/near-identical cache with a visible hit badge keyed by mode/instructions/context hash/model, searchable history, 1,000-character default limit with ordered chunking and no silent truncation; uses the `reconstruction` AI task and the global default route |
+| Floating text reconstruction | Complete in the unreleased tree | Draggable/resizable panel with remembered geometry and minimize, accurate/grammar/context modes, optional bounded surrounding-document context, custom instructions, optional visual verification against the open source page (OCR-matched crop or that page only, image-capable route required), streaming/Stop/Retry with real AI, side-by-side diff, unresolved readings kept in brackets, copy/accept/back-to-original/insert-at-end/replace-selection actions that never overwrite text until chosen, project-local exact/normalized/near-identical cache with a visible hit badge keyed by mode/instructions/context hash/source evidence/model, searchable history, 1,000-character default limit with ordered chunking and no silent truncation; uses the `reconstruction` AI task and the global default route |
 | Desktop distribution | Complete for Windows | Electron + sidecar, token (including API subresource injection), CSP, bundled Tesseract, NSIS installer, data-preserving uninstall, typed-confirmation factory reset |
 | i18n | Complete | English + Burmese, live switching, key parity tests, Unicode-safe |
 | Appearance | Complete in the unreleased tree | Light/dark/system themes, accents, radius, density, text size and motion; one 0–10 glass-blur level drives `--blur-glass` for every floating surface, level 0 removes `backdrop-filter`, legacy off/subtle/strong values migrate to 0/6/9, preview in settings |
@@ -317,6 +319,20 @@ see section 11).
   `bypass_cache` behave like the translator. The editor is untouched until the
   user chooses Insert or Replace selection, and both write one Tiptap
   transaction so Undo still works.
+- Optional source verification attaches a bounded JPEG crop derived from the
+  latest successful, non-stale OCR blocks that match the selected text. If no
+  safe block match exists it falls back to the full active page, never another
+  page. The exact routed model must accept image input: the UI checks the model
+  catalogue and the backend refuses with `ai_model_missing_vision`; routing never
+  silently substitutes a different model. The source fingerprint (page id,
+  display asset id, page update time, OCR run id and crop coordinates) is folded
+  into the reconstruction context hash so visual and text-only results cannot
+  reuse each other. The source image is sent only while the option is enabled and
+  is never stored in history or cache.
+- The Source panel toolbar has a persisted thumbnail-rail toggle in
+  `WorkspaceLayout.sourcePagesVisible`. The rail stays mounted with `hidden`
+  styling, preserves its scroll position and the active page, and the viewer
+  expands into the freed space.
 
 ## 9. Configuration
 
@@ -557,7 +573,7 @@ secret scan.
 
 ## 13. Release state
 
-- Version 1.1.7 everywhere (root, web, desktop, design-tokens, shared-types,
+- Version 1.1.8 everywhere (root, web, desktop, design-tokens, shared-types,
   `backend/app/__init__.py` and `backend/pyproject.toml`). The build is committed
   on `main`; no GitHub release asset is published. License AGPL-3.0-or-later.
 - `main` contains the four `02_SHOULD_HAVE` commits, the quick-win audit, the
@@ -569,13 +585,21 @@ secret scan.
   the floating translator with local cache, history and a searchable 183-language
   ISO 639-1 picker, simpler global AI task routing and the single glass-blur
   slider; its local installer is superseded and was not published. 1.1.7 adds
-  the floating text reconstruction panel with its local cache and history.
-  Current suite: 516 backend / 451 web tests in 76 files; typecheck, lint and
-  production build clean. The 1.1.7 packaged build passed all 12 smoke steps in
-  14 s and reported version 1.1.7. Installer:
+  the floating text reconstruction panel with its local cache and history. 1.1.8
+  adds optional source-page verification for reconstruction and the persistent
+  source-page-list toggle. Current suite: 520 backend / 455 web tests in 76
+  files; typecheck, lint and production build clean. The 1.1.8 packaged build
+  passed all 12 smoke steps in 18 s and reported version 1.1.8. Installer:
+  `dist/desktop-installer/DocuRebuild-1.1.8-setup.exe`, 201,357,069 bytes
+  (192.03 MiB), SHA-256
+  `42934EC83321E16AFE4B1DD92051306F2428668E556ECD11800747944D4267F4`.
+  Full install/uninstall/reinstall QA was not repeated because a 1.1.7
+  installation is present on this machine.
+- Local 1.1.7 installer remains
   `dist/desktop-installer/DocuRebuild-1.1.7-setup.exe`, 201,349,405 bytes
   (192.02 MiB), SHA-256
-  `CCC9550FB48BF44B64C1C0444DA6254AB0031E1956253FA3E245F7883F36BE6E`.
+  `CCC9550FB48BF44B64C1C0444DA6254AB0031E1956253FA3E245F7883F36BE6E`; its
+  packaged build passed 12/12 smoke steps in 14 s. It is not published.
 - The latest published installer is 1.1.4:
   <https://github.com/minkhantthu2692-gif/DocuRebuild/releases/download/v1.1.4/DocuRebuild-1.1.4-setup.exe>,
   205,449,910 bytes (195.93 MB), SHA-256

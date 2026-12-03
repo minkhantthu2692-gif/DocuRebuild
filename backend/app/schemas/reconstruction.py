@@ -24,8 +24,17 @@ class ReconstructionRequest(BaseModel):
     character_limit: int = Field(default=1_000, ge=100, le=20_000)
     allow_chunking: bool = True
     confirm_paid: bool = False
+    source_verification: bool = False
+    source_page_id: str | None = Field(default=None, max_length=64)
 
-    @field_validator("text", "instructions", "context", "connection_id", "model_id")
+    @field_validator(
+        "text",
+        "instructions",
+        "context",
+        "connection_id",
+        "model_id",
+        "source_page_id",
+    )
     @classmethod
     def _strip(cls, value: str | None) -> str | None:
         return value.strip() if isinstance(value, str) else value
@@ -74,6 +83,9 @@ class ReconstructionStreamMeta(BaseModel):
     characters: int = 0
     character_limit: int = 1_000
     context_characters: int = 0
+    source_verification: bool = False
+    source_page_id: str | None = None
+    source_page_number: int | None = None
 
 
 class ReconstructionStreamDone(BaseModel):

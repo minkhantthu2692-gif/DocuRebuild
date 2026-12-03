@@ -275,6 +275,40 @@ def _check_capability(session: Session, connection: AiConnection, model_id: str,
         )
 
 
+def ensure_image_input(
+    session: Session, connection_id: str | None, model_id: str | None
+) -> None:
+    """Require the exact routed model to accept image input, without fallback."""
+    if not connection_id or not model_id:
+        raise AppError(
+            409,
+            "ai_task_not_configured",
+            "Choose a vision-capable model for text reconstruction in AI settings.",
+        )
+    model = session.execute(
+        select(AiModel).where(
+            AiModel.connection_id == connection_id, AiModel.model_id == model_id
+        )
+    ).scalar_one_or_none()
+    if model is None:
+        raise _connection_error(
+            "ai_model_not_in_catalog",
+            "The configured model is no longer in this connection's catalog. Refresh the model list.",
+        )
+    if not model.available:
+        raise _connection_error(
+            "ai_model_unavailable",
+            "The provider no longer lists the configured model. Choose another model.",
+        )
+    if model.input_modalities is not None and "image" not in model.input_modalities:
+        raise AppError(
+            409,
+            "ai_model_missing_vision",
+            "The configured reconstruction model does not accept image input. "
+            "Choose a vision-capable model for text reconstruction.",
+        )
+
+
 def _check_limits(
     session: Session,
     *,
@@ -716,6 +750,7 @@ def stream_complete(
     *,
     system_prompt: str,
     user_text: str,
+    image_b64: str | None = None,
     history: list[dict[str, str]] | None = None,
     connection_id: str | None = None,
     model_id: str | None = None,
@@ -831,6 +866,7 @@ def stream_complete(
                     model=candidate.model_id,
                     system_prompt=system_prompt,
                     user_text=user_text,
+                    image_b64=image_b64,
                     history=history,
                     api_key=secret or None,
                     temperature=(

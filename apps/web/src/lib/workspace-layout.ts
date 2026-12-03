@@ -5,7 +5,9 @@
 export interface WorkspaceLayout {
   sourceVisible: boolean;
   editorVisible: boolean;
-  /** Share of the workspace width used by the source panel, 0.28–0.68. */
+  /** Show the source page thumbnail rail inside the source panel. */
+  sourcePagesVisible: boolean;
+  /** Share of the workspace width used by the source panel, 0.28-0.68. */
   split: number;
 }
 
@@ -17,6 +19,7 @@ export const MAX_SPLIT = 0.68;
 export const DEFAULT_WORKSPACE_LAYOUT: WorkspaceLayout = {
   sourceVisible: true,
   editorVisible: true,
+  sourcePagesVisible: true,
   split: 0.46,
 };
 
@@ -43,6 +46,8 @@ export function readWorkspaceLayout(): WorkspaceLayout {
     return normalizeLayout({
       sourceVisible: parsed.sourceVisible ?? DEFAULT_WORKSPACE_LAYOUT.sourceVisible,
       editorVisible: parsed.editorVisible ?? DEFAULT_WORKSPACE_LAYOUT.editorVisible,
+      sourcePagesVisible:
+        parsed.sourcePagesVisible ?? DEFAULT_WORKSPACE_LAYOUT.sourcePagesVisible,
       split: parsed.split ?? DEFAULT_WORKSPACE_LAYOUT.split,
     });
   } catch {

@@ -7,6 +7,7 @@ import json
 from fastapi.testclient import TestClient
 
 from app.services import reconstruction as reconstruction_service
+from tests.conftest import upload_pages
 from tests.test_ai_byok import (  # noqa: F401 - fixture imported for pytest
     _configure,
     _create_connection,
@@ -15,10 +16,10 @@ from tests.test_ai_byok import (  # noqa: F401 - fixture imported for pytest
 )
 
 
-def _configured(client: TestClient, stub_ai) -> dict:
+def _configured(client: TestClient, stub_ai, model_id: str = "text-large") -> dict:
     connection = _create_connection(client, base_url=stub_ai.base_url_v1)
     _test(client, connection)
-    _configure(client, connection, task="reconstruction", model_id="text-large")
+    _configure(client, connection, task="reconstruction", model_id=model_id)
     return connection
 
 
@@ -107,6 +108,88 @@ def test_cache_identity_separates_mode_instructions_and_context(
         meta = next(event for event in events if event["type"] == "meta")
         assert meta["cached"] is False, change
     assert _calls(stub_ai) == calls + 3
+
+
+def test_source_verification_requires_an_open_page(
+    client: TestClient, project: dict, stub_ai
+) -> None:
+    _configured(client, stub_ai)
+    response = client.post(
+        f"/api/projects/{project['id']}/reconstruction/reconstruct",
+        json={"text": "Helo", "source_verification": True},
+    )
+    assert response.status_code == 422
+    assert response.json()["detail"]["code"] == "reconstruction_source_required"
+
+
+def test_source_verification_rejects_a_text_only_model(
+    client: TestClient, project: dict, stub_ai
+) -> None:
+    _configured(client, stub_ai)
+    page = upload_pages(client, project["id"], ["source.png"])[0]
+    response = client.post(
+        f"/api/projects/{project['id']}/reconstruction/reconstruct",
+        json={
+            "text": "Helo",
+            "source_verification": True,
+            "source_page_id": page["id"],
+        },
+    )
+    assert response.status_code == 409
+    assert response.json()["detail"]["code"] == "ai_model_missing_vision"
+
+
+def test_source_verification_sends_active_page_and_separates_cache(
+    client: TestClient, project: dict, stub_ai
+) -> None:
+    _configured(client, stub_ai, model_id="vision-large")
+    first_page, second_page = upload_pages(
+        client, project["id"], ["page-one.png", "page-two.png"]
+    )
+    payload = {
+        "text": "Helo wrld",
+        "mode": "accurate",
+        "source_verification": True,
+        "source_page_id": first_page["id"],
+    }
+    events = _reconstruct(client, project["id"], payload)
+    meta = next(event for event in events if event["type"] == "meta")
+    assert meta["source_verification"] is True
+    assert meta["source_page_id"] == first_page["id"]
+    assert meta["source_page_number"] == first_page["page_number"]
+    assert _reply(events) == "Hello world"
+    assert _calls(stub_ai) == 1
+
+    content = stub_ai.state.last_payload["messages"][-1]["content"]
+    assert isinstance(content, list)
+    image_part = next(part for part in content if part["type"] == "image_url")
+    assert image_part["image_url"]["url"].startswith("data:image/jpeg;base64,")
+
+    cached = _reconstruct(client, project["id"], payload)
+    cached_meta = next(event for event in cached if event["type"] == "meta")
+    assert cached_meta["cached"] is True
+    assert cached_meta["source_page_id"] == first_page["id"]
+    assert _calls(stub_ai) == 1
+
+    other_page = _reconstruct(
+        client,
+        project["id"],
+        {**payload, "source_page_id": second_page["id"]},
+    )
+    other_meta = next(event for event in other_page if event["type"] == "meta")
+    assert other_meta["cached"] is False
+    assert other_meta["source_page_number"] == second_page["page_number"]
+    assert _calls(stub_ai) == 2
+
+    without_source = _reconstruct(
+        client,
+        project["id"],
+        {"text": payload["text"], "mode": payload["mode"]},
+    )
+    plain_meta = next(event for event in without_source if event["type"] == "meta")
+    assert plain_meta["cached"] is False
+    assert plain_meta["source_verification"] is False
+    assert _calls(stub_ai) == 3
 
 
 def test_normalized_match_and_conservative_similar_reuse(
@@ -304,3 +387,37 @@ def test_split_chunks_keeps_every_character_in_order() -> None:
     assert "".join(chunks) == text
 
     assert reconstruction_service.split_chunks("hello", 1_000) == ["hello"]
+
+
+def test_source_region_uses_matching_ocr_blocks() -> None:
+    latest = {
+        "status": "succeeded",
+        "stale": False,
+        "blocks": [
+            {
+                "text": "Helo wrld",
+                "x": 100,
+                "y": 200,
+                "width": 320,
+                "height": 40,
+            },
+            {
+                "text": "Unrelated footnote",
+                "x": 100,
+                "y": 900,
+                "width": 200,
+                "height": 30,
+            },
+        ],
+    }
+    assert reconstruction_service._region_for_text(latest, "Helo wrld") == {
+        "x": 100,
+        "y": 200,
+        "width": 320,
+        "height": 40,
+    }
+    assert (
+        reconstruction_service._region_for_text({**latest, "stale": True}, "Helo wrld")
+        is None
+    )
+    assert reconstruction_service._region_for_text(latest, "missing text") is None

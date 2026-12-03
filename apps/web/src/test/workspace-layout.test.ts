@@ -22,18 +22,26 @@ describe("workspace layout", () => {
     const layout = normalizeLayout({
       sourceVisible: false,
       editorVisible: false,
+      sourcePagesVisible: false,
       split: 0.5,
     });
     expect(layout.sourceVisible).toBe(true);
     expect(layout.editorVisible).toBe(false);
+    expect(layout.sourcePagesVisible).toBe(false);
   });
 
   it("persists and restores a layout", () => {
     localStorage.clear();
-    writeWorkspaceLayout({ sourceVisible: true, editorVisible: false, split: 0.55 });
+    writeWorkspaceLayout({
+      sourceVisible: true,
+      editorVisible: false,
+      sourcePagesVisible: false,
+      split: 0.55,
+    });
     expect(readWorkspaceLayout()).toEqual({
       sourceVisible: true,
       editorVisible: false,
+      sourcePagesVisible: false,
       split: 0.55,
     });
   });

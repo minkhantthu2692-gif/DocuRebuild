@@ -982,6 +982,10 @@ export interface ReconstructionRequestInput {
   character_limit?: number;
   allow_chunking?: boolean;
   confirm_paid?: boolean;
+  /** Attach a crop of the active source page for visual verification. */
+  source_verification?: boolean;
+  /** The one source page currently open in the workspace. */
+  source_page_id?: string | null;
 }
 
 export interface ReconstructionHistoryEntry {
@@ -1019,6 +1023,9 @@ export interface ReconstructionStreamMeta {
   context_characters: number;
   provider?: string | null;
   model?: string | null;
+  source_verification?: boolean;
+  source_page_id?: string | null;
+  source_page_number?: number | null;
 }
 
 export interface ReconstructionStreamDone {

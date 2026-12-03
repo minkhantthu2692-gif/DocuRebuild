@@ -2,6 +2,10 @@
   "source": "Source",
   "document": "Document",
   "thumbnails": "Source pages",
+  "thumbnailsToggle": {
+    "show": "Show source page list",
+    "hide": "Hide source page list"
+  },
   "localProject": "Local project",
   "importPages": "Import pages",
   "importing_one": "Importing {{count}} file…",
@@ -1334,6 +1338,16 @@
     "context": {
       "label": "Use surrounding document context",
       "hint": "Sends a small window around the text so ambiguous passages can be resolved. It is never stored in the result."
+    },
+    "verifySource": {
+      "label": "Verify against the open source page",
+      "hint": "Sends a cropped image of the relevant source region to your selected model. Only the active page is sent; nothing is saved in the result.",
+      "page": "Checking source page {{page}}. Unrelated pages are never sent.",
+      "noPage": "Open a source page before running source verification.",
+      "modelUnsupported": "{{model}} does not accept image input. Choose a vision-capable reconstruction model in Settings → AI.",
+      "modelCheckFailed": "The selected model's image support could not be checked. Try again or choose another model.",
+      "badge": "Source checked",
+      "badgePage": "Source checked · p.{{page}}"
     },
     "uncertaintyHint": "Uncertain readings are marked in brackets. Review every proposal before inserting it.",
     "contextIncluded": "Context: {{characters}} characters",

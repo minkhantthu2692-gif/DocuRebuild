@@ -8,6 +8,10 @@ import type {
 
 import { ReconstructionPanel } from "@/components/workspace/reconstruction-panel";
 import { ReconstructionPanelContext } from "@/components/workspace/reconstruction-context";
+import {
+  SourcePageContext,
+  type ActiveSourcePage,
+} from "@/components/workspace/source-context";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { i18n, initI18n } from "@/i18n";
 import {
@@ -42,6 +46,7 @@ const mocks = vi.hoisted(() => {
     replaceSelection: vi.fn(),
     getSelectionText: vi.fn(),
     getContextText: vi.fn(),
+    visionModels: [{ model_id: "text-large" }],
   };
 });
 
@@ -70,6 +75,11 @@ vi.mock("@/lib/sse", () => ({
 }));
 
 vi.mock("@/hooks/use-ai", () => ({
+  useAiModels: () => ({
+    data: mocks.visionModels,
+    isLoading: false,
+    isError: false,
+  }),
   useAiTasks: () => ({
     data: {
       tasks: {
@@ -120,25 +130,29 @@ vi.mock("@/components/workspace/paid-ai-confirm-dialog", () => ({
   }),
 }));
 
-function renderPanel() {
+function renderPanel(activePage: ActiveSourcePage | null = null) {
   return render(
     <TooltipProvider>
-      <ReconstructionPanelContext.Provider
-        value={{
-          open: true,
-          setOpen: vi.fn(),
-          toggle: vi.fn(),
-          bridge: {
-            insertText: mocks.insertText,
-            replaceSelection: mocks.replaceSelection,
-            getSelectionText: mocks.getSelectionText,
-            getContextText: mocks.getContextText,
-          },
-          registerBridge: () => () => undefined,
-        }}
+      <SourcePageContext.Provider
+        value={{ activePage, registerActivePage: () => () => undefined }}
       >
-        <ReconstructionPanel projectId="project-1" />
-      </ReconstructionPanelContext.Provider>
+        <ReconstructionPanelContext.Provider
+          value={{
+            open: true,
+            setOpen: vi.fn(),
+            toggle: vi.fn(),
+            bridge: {
+              insertText: mocks.insertText,
+              replaceSelection: mocks.replaceSelection,
+              getSelectionText: mocks.getSelectionText,
+              getContextText: mocks.getContextText,
+            },
+            registerBridge: () => () => undefined,
+          }}
+        >
+          <ReconstructionPanel projectId="project-1" />
+        </ReconstructionPanelContext.Provider>
+      </SourcePageContext.Provider>
     </TooltipProvider>,
   );
 }
@@ -168,6 +182,7 @@ beforeEach(() => {
   mocks.replaceSelection.mockReturnValue(true);
   mocks.getSelectionText.mockReturnValue("");
   mocks.getContextText.mockReturnValue("");
+  mocks.visionModels = [{ model_id: "text-large" }];
   mocks.readSseEvents.mockImplementation(
     streamEvents([
       {
@@ -229,6 +244,83 @@ describe("reconstruction panel", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Replace selection" }));
     expect(mocks.replaceSelection).toHaveBeenCalledWith("Hello world");
+  });
+
+  it("sends the open source page and shows a verified badge", async () => {
+    writeReconstructionLayout({
+      ...DEFAULT_RECONSTRUCTION_LAYOUT,
+      verifySource: true,
+    });
+    mocks.readSseEvents.mockImplementation(
+      streamEvents([
+        {
+          type: "meta",
+          cached: false,
+          cache_mode: "miss",
+          mode: "accurate",
+          cached_chunks: 0,
+          chunks: 1,
+          characters: 9,
+          character_limit: 1_000,
+          context_characters: 0,
+          provider: "openai_compatible",
+          model: "text-large",
+          source_verification: true,
+          source_page_id: "page-1",
+          source_page_number: 3,
+        },
+        { type: "delta", text: "Hello world" },
+        {
+          type: "done",
+          cached: false,
+          cache_mode: "miss",
+          provider: "openai_compatible",
+          model: "text-large",
+          input_tokens: 10,
+          output_tokens: 20,
+          entry: {
+            id: "reconstruction-3",
+            source_text: "Helo wrld",
+            reconstructed_text: "Hello world",
+            mode: "accurate",
+            instructions: "",
+            context_text: "",
+            provider: "openai_compatible",
+            model: "text-large",
+            cached: false,
+            created_at: "2026-12-03T10:00:00Z",
+          },
+        },
+      ]),
+    );
+    renderPanel({ pageId: "page-1", pageNumber: 3 });
+    fireEvent.change(screen.getByLabelText("Original text"), {
+      target: { value: "Helo wrld" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Reconstruct" }));
+
+    await waitFor(() => expect(mocks.streamReconstruction).toHaveBeenCalled());
+    const payload = mocks.streamReconstruction.mock.calls[0][1];
+    expect(payload.source_verification).toBe(true);
+    expect(payload.source_page_id).toBe("page-1");
+    expect(await screen.findByText("Source checked · p.3")).toBeInTheDocument();
+  });
+
+  it("blocks source verification when the model has no image input", () => {
+    mocks.visionModels = [];
+    writeReconstructionLayout({
+      ...DEFAULT_RECONSTRUCTION_LAYOUT,
+      verifySource: true,
+    });
+    renderPanel({ pageId: "page-1", pageNumber: 1 });
+
+    expect(
+      screen.getByText(/does not accept image input/),
+    ).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Original text"), {
+      target: { value: "Helo wrld" },
+    });
+    expect(screen.getByRole("button", { name: "Reconstruct" })).toBeDisabled();
   });
 
   it("accepts a result and can return to the original text", async () => {

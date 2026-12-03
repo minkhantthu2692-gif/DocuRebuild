@@ -5,6 +5,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppMeta, ImportJob } from "@docurebuild/shared-types";
 
 import { SourcePanel } from "@/components/workspace/source-panel";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { i18n, initI18n } from "@/i18n";
 
 const mocks = vi.hoisted(() => ({
@@ -92,7 +93,9 @@ function renderPanel() {
   });
   return render(
     <QueryClientProvider client={queryClient}>
-      <SourcePanel projectId="project-1" />
+      <TooltipProvider>
+        <SourcePanel projectId="project-1" />
+      </TooltipProvider>
     </QueryClientProvider>,
   );
 }
