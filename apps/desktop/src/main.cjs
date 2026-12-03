@@ -442,6 +442,16 @@ ipcMain.handle("docurebuild:set-full-view", (event, enabled) => {
   return next;
 });
 
+ipcMain.handle("docurebuild:paste", (event) => {
+  if (!mainWindow || mainWindow.isDestroyed()) return false;
+  if (event.sender !== mainWindow.webContents) return false;
+  // The renderer cannot read the clipboard (the permission handler denies it),
+  // so an explicit Paste click asks the shell for a native paste instead. The
+  // editor retains focus because toolbar buttons cancel their mousedown.
+  mainWindow.webContents.paste();
+  return true;
+});
+
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();

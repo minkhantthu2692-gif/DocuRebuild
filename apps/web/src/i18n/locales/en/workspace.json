@@ -90,6 +90,32 @@
   },
   "editor": {
     "toolbar": "Editor toolbar",
+    "floatingToolbar": {
+      "label": "Selection formatting toolbar",
+      "cut": "Cut",
+      "copy": "Copy",
+      "paste": "Paste",
+      "more": "More formatting options",
+      "moreTitle": "More formatting",
+      "fontSize": "Font size",
+      "fontSizeDefault": "Default size",
+      "fontFamilyDefault": "Default font",
+      "colors": "Colors",
+      "formatting": "Formatting",
+      "alignment": "Alignment",
+      "lists": "Lists",
+      "history": "History",
+      "selection": "Selection",
+      "indent": "Increase indent",
+      "outdent": "Decrease indent",
+      "selectAll": "Select all",
+      "selectParagraph": "Select paragraph",
+      "clearFormatting": "Clear formatting",
+      "cutFailed": "The selection could not be cut.",
+      "copyFailed": "The selection could not be copied.",
+      "pasteEmpty": "The clipboard has no text or HTML to paste.",
+      "clipboardUnavailable": "The clipboard could not be read."
+    },
     "assistant": {
       "open": "Open AI Assistant",
       "close": "Close AI Assistant"

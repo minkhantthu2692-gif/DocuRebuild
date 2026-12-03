@@ -886,3 +886,32 @@ def test_docx_export_writes_text_highlight_and_paragraph_shading(
     assert 'w:fill="ffff00"' in body
     assert 'w:fill="d9e2f3"' in body
     assert document.paragraphs[0].text == "Coloured"
+
+
+def test_docx_export_writes_text_size(tmp_path: Path) -> None:
+    content = {
+        "type": "doc",
+        "content": [
+            {
+                "type": "paragraph",
+                "content": [
+                    {
+                        "type": "text",
+                        "text": "Sized",
+                        "marks": [
+                            {
+                                "type": "textStyle",
+                                "attrs": {"fontSize": "18px"},
+                            }
+                        ],
+                    }
+                ],
+            }
+        ],
+    }
+
+    document = _open(render_docx(content, tmp_path, "Size"))
+    body = _body_xml(document).lower()
+
+    assert 'w:sz w:val="27"' in body
+    assert document.paragraphs[0].text == "Sized"

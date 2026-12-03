@@ -133,6 +133,7 @@ import { useReconstructionPanel } from "./reconstruction-context";
 import { useTranslatorPanel } from "./translator-context";
 import { ColorPickerPopover } from "./color-picker-popover";
 import { DocumentLayoutDialog } from "./document-layout-dialog";
+import { EditorFloatingToolbar } from "./editor-floating-toolbar";
 import { EditorTableMenu } from "./editor-table-menu";
 import { FontLibraryDialog } from "./font-library-dialog";
 import { RevisionDialog } from "./revision-dialog";
@@ -968,6 +969,11 @@ export function EditorPanel({ projectId, className }: EditorPanelProps) {
     });
   }, []);
 
+  const fontFamilyNames = useMemo(
+    () => fontsQuery.data?.families.map((family) => family.name) ?? [],
+    [fontsQuery.data],
+  );
+
   return (
     <section className={cn("flex h-full min-h-0 flex-col bg-background/20", className)}>
       <header className="flex h-panel shrink-0 items-center gap-2 border-b border-border/60 bg-background/35 px-3">
@@ -1612,6 +1618,14 @@ export function EditorPanel({ projectId, className }: EditorPanelProps) {
           )}
         </div>
       </div>
+
+      <EditorFloatingToolbar
+        editor={editor}
+        fontFamilies={fontFamilyNames}
+        recentColors={recentColors}
+        onFontFamily={applyFontFamily}
+        onRememberColor={rememberColor}
+      />
 
       <footer className="flex h-panel shrink-0 items-center gap-3 border-t border-border/60 bg-background/35 px-3 text-2xs text-muted-foreground">
         <span>{tCommon("units.words", { count: wordCount })}</span>

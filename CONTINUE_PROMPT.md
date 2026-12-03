@@ -36,8 +36,10 @@ CURRENT VERIFIED STATE
   v1.1.4 remains the latest published GitHub release from tag `v1.1.4` at commit
   `6d17b57`, and v1.1.1 remains available. The unpublished 1.1.6 local build is
   superseded.
-- Latest checks: 520 backend tests, 76 web files / 455 tests, typecheck, lint and
-  production build clean. 1.1.8 adds optional source-page verification
+- Latest checks: 523 backend tests, 79 web files / 470 tests, typecheck, lint and
+  production build clean. The rebuilt 1.1.8 package adds a contextual selection
+  formatting toolbar and per-selection font size with Markdown/DOCX/PDF export
+  support. 1.1.8 adds optional source-page verification
   (OCR-matched crop or active page only, image-capable model required, separate
   cache identity, no cross-page fallback) and a persistent source-page-list
   toggle. It sits on 1.1.7's floating reconstruction panel with local

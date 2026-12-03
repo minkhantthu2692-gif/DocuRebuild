@@ -11,7 +11,9 @@ reconstruction panel with local cache and history, 1.1.6's Word-like editor
 colours, floating translator with local cache, history and a 183-language
 picker, simpler global AI task routing and the single glass-blur slider, plus
 the AI Assistant panel, workspace Full View, the source-viewer Hand tool and the
-smaller desktop payload from 1.1.5. No GitHub release asset has been published.
+smaller desktop payload from 1.1.5. The rebuilt 1.1.8 package adds a contextual
+selection formatting toolbar and per-selection font size with Markdown/DOCX/PDF
+export support. No GitHub release asset has been published.
 v1.1.4 remains the latest published release from tag `v1.1.4` at commit
 `6d17b57`; v1.1.1 remains available. All `01_MUST_HAVE` and `02_SHOULD_HAVE`
 prompt-pack tasks are complete; the quick-win regression audit found no defect;

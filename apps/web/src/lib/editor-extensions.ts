@@ -1,5 +1,6 @@
 import FontFamily from "@tiptap/extension-font-family";
 import { InlineMath } from "@tiptap/extension-mathematics";
+import FontSize from "@tiptap/extension-text-style/font-size";
 import Placeholder from "@tiptap/extension-placeholder";
 import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";
@@ -79,6 +80,9 @@ export function createEditorExtensions(placeholder: () => string) {
     // fontFamily attribute that Word and PDF exports read from the saved JSON.
     TextStyle,
     FontFamily,
+    // Font size shares the textStyle mark too, so a size change strips neither
+    // the family nor the colour of the selected text.
+    FontSize,
     // Colour is stored on the same textStyle mark as the family, so selecting
     // a colour never replaces an existing font and vice versa. Paragraph
     // shading is a block attribute so Word and PDF can export a real

@@ -208,6 +208,7 @@ export function ColorPickerPopover({
             role="dialog"
             aria-label={title}
             data-state={open ? "open" : "closed"}
+            data-editor-floating-interactive=""
             tabIndex={-1}
             style={{
               position: "fixed",

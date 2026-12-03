@@ -3,9 +3,9 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
 /**
- * Expose only the launch token and build metadata. No Node API, filesystem or
- * generic IPC bridge reaches the page. The token never touches disk or the
- * process command line.
+ * Expose the launch token, build metadata and the narrow Full View and native
+ * paste commands. No Node API, filesystem or generic IPC bridge reaches the
+ * page. The token never touches disk or the process command line.
  *
  * The bridge is installed only when the document is the local application
  * origin. If the window ever navigated elsewhere, that page would see no
@@ -19,6 +19,7 @@ if (config.apiToken && config.origin && window.location.origin === config.origin
     version: config.version,
     setFullView: (enabled) =>
       ipcRenderer.invoke("docurebuild:set-full-view", enabled === true),
+    paste: () => ipcRenderer.invoke("docurebuild:paste"),
     onFullViewChange: (callback) => {
       if (typeof callback !== "function") return () => {};
       const listener = (_event, enabled) => callback(enabled === true);

@@ -14,6 +14,7 @@ declare global {
       version: string;
       setFullView?: (enabled: boolean) => Promise<boolean>;
       onFullViewChange?: (callback: (enabled: boolean) => void) => () => void;
+      paste?: () => Promise<boolean>;
     };
   }
 }

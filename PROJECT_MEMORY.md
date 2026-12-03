@@ -11,8 +11,10 @@ panel with its local cache and history. 1.1.7 sits on 1.1.6's Word-like editor
 colours, floating translator with its local cache/history and 183-language
 picker, simpler global AI task routing and the single glass-blur slider, plus
 the AI Assistant panel, workspace Full View, the source-viewer Hand tool and the
-smaller desktop payload added in 1.1.5. The v1.1.8 installer is recorded below;
-no GitHub release asset has been published.
+smaller desktop payload added in 1.1.5. The current tree rebuilds the 1.1.8
+installer with a contextual selection formatting toolbar and per-selection font
+size, including Markdown, DOCX and PDF export support; the build is recorded
+below and no GitHub release asset has been published.
 Optional tasks evaluated: region proposals
 kept derived with a read-only cross-page review (§10 item 16), provider quota
 report-only (§10 item 17), platform posture (§10 item 18); installer footprint
@@ -95,13 +97,15 @@ Electron main process (apps/desktop/src/main.cjs)
 
 Renderer (apps/web)
   └─ preload exposes { apiToken, platform: "desktop", version, setFullView,
-     onFullViewChange }
+     onFullViewChange, paste }
      All API calls add Authorization: Bearer <token> from window.docurebuild.
      The shell's webRequest hook adds the same header to same-origin /api/*
      subresources (<img>, editor HTML) that cannot set one, so thumbnails,
      source pages and figures load without the token ever entering a URL.
-     The two Full View methods are the only extra IPC surface: a validated
-     boolean setter and a state-change subscription; no generic IPC bridge.
+     Full View uses a validated boolean setter and a state-change subscription;
+     paste asks the shell to dispatch a native paste into the focused editor
+     because clipboard reads stay denied to the page. There is no generic IPC
+     bridge.
 
 FastAPI sidecar (backend/desktop_server.py -> backend/app/main.py)
   ├─ binds 127.0.0.1 only; rejects non-loopback --host
@@ -116,7 +120,9 @@ Security properties enforced by the shell:
 - `contextIsolation: true`, `sandbox: true`, `nodeIntegration: false`,
   `devTools` only with `DOCUREBUILD_DEVTOOLS=1`.
 - Strict CSP (`default-src 'self'`, no remote script/style origins).
-- Permission requests are denied except sanitized clipboard writes.
+- Permission requests are denied except sanitized clipboard writes; the page
+  never receives clipboard-read permission, so Paste uses the narrow native
+  `paste()` command instead.
 - `will-navigate` and `will-redirect` compare parsed origins, and
   `setWindowOpenHandler` keeps navigation on the local origin; external
   `http(s)`/`mailto` links open in the system browser.
@@ -188,7 +194,7 @@ switch to the desktop app.
 | Table proposals | Complete for the supported scope | Word-box grids, page-level row-block grouping, PDF/raster drawn rules with merged cells, nested drawn grids linked to a parent cell as separate reviewable tables, review/edit/acknowledge before insert |
 | Element extraction | Complete | Manual crops, local region text, PDF image/vector and raster ink proposals (including opaque-PDF rendered-page figures), figure/table/equation insertion, verification, repair; page-wide figure proposals scored against ground truth (precision/recall 1.00 on the controlled corpus, `docs/figure-detection.md`); page-wide equation proposals from OCR equation blocks in reading order |
 | Equations | Complete for the supported scope | Typed LaTeX with offline KaTeX, numbering, cross-references, Word OMML, reviewed equation-crop insertion and optional vision transcription |
-| Editor and export | Complete | Headings, lists, quotes, code, links, find/replace, tables, figures, inline images, equations, footnotes, headers/footers, text colour, highlight, paragraph shading with theme/standard/recent/custom HEX or RGB colours; Markdown/TXT/DOCX/PDF export |
+| Editor and export | Complete | Headings, lists, quotes, code, links, find/replace, tables, figures, inline images, equations, footnotes, headers/footers, text colour, highlight, per-selection font size, paragraph shading with theme/standard/recent/custom HEX or RGB colours, contextual selection formatting toolbar; Markdown/TXT/DOCX/PDF export |
 | History and backup | Complete | Revisions, restore/compare, activity log with CSV/JSON export, verified zip/drbz backup, additive and selective restore, local vault with retention, opt-in scheduled copies |
 | AI (BYOK) | Complete for the supported scope | Local Ollama + custom OpenAI-compatible + 12 cloud adapters, dynamic models, encrypted keys, rotation/failover, one global default route with per-task overrides, limits/budget, consent, metadata-only usage |
 | AI Assistant chat | Complete in the unreleased tree | Resizable editor panel, project-local sessions/history, BYOK streaming with Stop/Retry/Regenerate/Copy, language preference, six editable prompts, validated attachments, local-first semantic response cache with bounded AI matching and paid-call protection |
@@ -587,14 +593,16 @@ secret scan.
   slider; its local installer is superseded and was not published. 1.1.7 adds
   the floating text reconstruction panel with its local cache and history. 1.1.8
   adds optional source-page verification for reconstruction and the persistent
-  source-page-list toggle. Current suite: 520 backend / 455 web tests in 76
-  files; typecheck, lint and production build clean. The 1.1.8 packaged build
-  passed all 12 smoke steps in 18 s and reported version 1.1.8. Installer:
-  `dist/desktop-installer/DocuRebuild-1.1.8-setup.exe`, 201,357,069 bytes
+  source-page-list toggle. The current tree also adds the contextual selection
+  formatting toolbar and per-selection font size with Markdown/DOCX/PDF export,
+  and rebuilds the 1.1.8 installer. Current suite: 523 backend / 470 web tests
+  in 79 files; typecheck, lint and production build clean. The rebuilt package
+  passed all 12 smoke steps in 14 s and reported version 1.1.8. Installer:
+  `dist/desktop-installer/DocuRebuild-1.1.8-setup.exe`, 201,362,044 bytes
   (192.03 MiB), SHA-256
-  `42934EC83321E16AFE4B1DD92051306F2428668E556ECD11800747944D4267F4`.
-  Full install/uninstall/reinstall QA was not repeated because a 1.1.7
-  installation is present on this machine.
+  `19B25A896A9435C43F1D559FB9CA12EE877FACBF487301915C94687B30CCAD79`. It
+  supersedes the first local 1.1.8 build. Full install/uninstall/reinstall QA
+  was not repeated because a 1.1.7 installation is present on this machine.
 - Local 1.1.7 installer remains
   `dist/desktop-installer/DocuRebuild-1.1.7-setup.exe`, 201,349,405 bytes
   (192.02 MiB), SHA-256

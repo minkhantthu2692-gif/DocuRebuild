@@ -57,7 +57,8 @@ dist/                Build output (git-ignored)
 Key runtime files:
 
 - `apps/desktop/src/main.cjs` — window, sidecar lifecycle, token, CSP, shutdown.
-- `apps/desktop/src/preload.cjs` — exposes only the API token and build metadata.
+- `apps/desktop/src/preload.cjs` — exposes the API token, build metadata and
+  narrow Full View/native-paste commands.
 - `backend/desktop_server.py` — sidecar entry point, loopback-only binding.
 - `backend/app/main.py` — app factory, auth middleware, SPA serving.
 - `backend/pyinstaller.spec` — one-folder sidecar packaging.

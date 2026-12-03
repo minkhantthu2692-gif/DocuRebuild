@@ -55,6 +55,10 @@ DocuRebuild.exe (Electron)
   application window's `webContents` and reports native
   `enter-full-screen`/`leave-full-screen` events back to the renderer; there is no
   generic IPC bridge.
+- The selection toolbar's Paste action calls the narrow `paste()` preload method.
+  The shell dispatches a native paste into the focused editor instead of granting
+  clipboard-read permission to the page, so rich clipboard content is preserved
+  without a prompt and the page never receives clipboard contents directly.
 - The built SPA is served by the API process, so desktop mode is same-origin: no
   CORS exception and no second server to manage.
 - The renderer runs with `sandbox`, `contextIsolation`, `nodeIntegration: false`
@@ -97,7 +101,7 @@ DocuRebuild.exe (Electron)
 | `services.layout` | Shared deterministic block classification (heading, list, caption, equation, table-like grid, running header/footer, page number) for OCR and embedded PDF text |
 | `services.documents` | Document row, Tiptap JSON persistence, timestamps, coalesced revision snapshots, manual checkpoints and restore |
 | `services.document_layout` | Per-project page header/footer text for paginated exports: stored layout row, default page-number choice and token-ready plain text |
-| `services.document_export` | Deterministic Tiptap-to-Markdown/TXT/DOCX/PDF rendering, escaping, OMML equations, figure and inline-image embedding, native footnotes, per-run font family, superscript/subscript, embedded Word/PDF fonts, PDF layout, page header/footer rendering and download names |
+| `services.document_export` | Deterministic Tiptap-to-Markdown/TXT/DOCX/PDF rendering, escaping, OMML equations, figure and inline-image embedding, native footnotes, per-run font family and size, superscript/subscript, embedded Word/PDF fonts, PDF layout, page header/footer rendering and download names |
 | `services.fonts` | Local font catalogue: Windows/system directory discovery with a short cache, import validation and WOFF/WOFF2 conversion to sfnt, duplicate-safe storage in the data folder, face grouping and the embeddable faces used by exports |
 | `services.project_backup` | Verified local zip creation, safe validation/extraction and additive restore as a new project |
 | `services.backup_crypto` | Optional `.drbz` container for downloaded backups: scrypt key derivation, chunked AES-256-GCM, password and corruption errors |
@@ -402,9 +406,17 @@ src/
 - The editor extension list is defined once in `lib/editor-extensions.ts` and used
   by both the React editor and the tests, so a node cannot work in a test while
   being absent from the real editor. StarterKit, text alignment, text style,
-  colour/highlight, paragraph shading, the figure node, the inline-image node,
-  the block and inline equation nodes, the placeholder and `TableKit` live
-  there.
+  colour/highlight, font size, paragraph shading, the figure node, the
+  inline-image node, the block and inline equation nodes, the placeholder and
+  `TableKit` live there.
+- A contextual selection toolbar appears beside a non-empty text selection. It
+  is portalled to `document.body`, positioned from the DOM selection rectangle
+  and clamped to the viewport, preserves editor focus, and uses the same
+  `glass-strong` token surface so light/dark/system and the blur slider apply.
+  Its More panel, font-size menu and existing colour popovers are marked
+  `data-editor-floating-interactive` so interacting with them never dismisses
+  the toolbar. Copy/cut serialize the selection to HTML and plain text; cut
+  deletes only after the clipboard write succeeds.
 - A best-effort flush runs when leaving the workspace. It complements the document
   version history but is not a substitute for a project backup.
 - Imports start a job and poll it every 500 ms while active. The progress panel
@@ -919,9 +931,11 @@ src/
 
 ### Typography and fonts
 
-- Each text run may carry a `textStyle` mark with `fontFamily`. The stored JSON
-  is the only source of truth: save/reopen, Markdown, TXT, Word and PDF all read
-  the same value, so a font choice cannot exist only in the DOM.
+- Each text run may carry a `textStyle` mark with `fontFamily` and `fontSize`.
+  The stored JSON is the only source of truth: save/reopen, Markdown, TXT, Word
+  and PDF all read the same values, so a typography choice cannot exist only in
+  the DOM. Sizes are restricted to sanitized px/pt lengths, converted to points
+  for Word, and omitted when unsafe.
 - `Superscript` and `Subscript` marks map to `<sup>`/`<sub>` in the editor and
   Markdown, and to real Word superscript/subscript runs. Their `Mod-.` and
   `Mod-,` shortcuts come from the Tiptap extensions. The superscript parser

@@ -96,6 +96,7 @@ describe("font family mark", () => {
         type: "textStyle",
         attrs: {
           fontFamily: "Docu Serif",
+          fontSize: null,
           color: null,
           backgroundColor: null,
         },

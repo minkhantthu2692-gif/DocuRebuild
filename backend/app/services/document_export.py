@@ -89,6 +89,35 @@ _RGB_COLOR = re.compile(
     r"\s*(?:,\s*(?:0|1|0?\.\d+))?\s*\)$",
     re.IGNORECASE,
 )
+# Text size is stored by the editor as a CSS length. Only px and pt are kept so
+# pasted content cannot inject arbitrary CSS units.
+_FONT_SIZE = re.compile(r"^(\d{1,3}(?:\.\d{1,2})?)(px|pt)$", re.IGNORECASE)
+
+
+def _safe_font_size(value: Any) -> str | None:
+    """Return a canonical CSS size (``12px`` style), or ``None`` when unsafe."""
+    if not isinstance(value, str):
+        return None
+    match = _FONT_SIZE.match(value.strip())
+    if not match:
+        return None
+    amount = float(match.group(1))
+    if amount <= 0 or amount > 400:
+        return None
+    unit = match.group(2).lower()
+    number = f"{amount:g}"
+    return f"{number}{unit}"
+
+
+def _font_size_pt(value: Any) -> float | None:
+    """Convert a stored CSS text size to points for Word output."""
+    size = _safe_font_size(value)
+    if not size:
+        return None
+    amount = float(size[:-2])
+    if size.endswith("px"):
+        return amount * 0.75
+    return amount
 
 
 def _safe_color(value: Any) -> str | None:
@@ -190,7 +219,10 @@ def _render_marks(text: str, marks: list[dict[str, Any]] | None) -> str:
     text_style = _text_style_attrs(kinds)
     color = _safe_color(text_style.get("color"))
     background = _safe_color(text_style.get("backgroundColor"))
+    font_size = _safe_font_size(text_style.get("fontSize"))
     styles = []
+    if font_size:
+        styles.append(f"font-size: {font_size}")
     if color:
         styles.append(f"color: {color}")
     if background:
@@ -1373,6 +1405,9 @@ class _DocxRenderer:
         else:
             _docx_apply_font_family(run, marks)
         text_style = _text_style_attrs(marks)
+        font_size_pt = _font_size_pt(text_style.get("fontSize"))
+        if font_size_pt and "code" not in marks:
+            run.font.size = Pt(font_size_pt)
         color = _safe_color(text_style.get("color"))
         if color:
             run.font.color.rgb = RGBColor.from_string(color[1:])
@@ -1402,6 +1437,13 @@ class _DocxRenderer:
         if "strike" in marks:
             properties.append(OxmlElement("w:strike"))
         text_style = _text_style_attrs(marks)
+        font_size_pt = _font_size_pt(text_style.get("fontSize"))
+        if font_size_pt:
+            half_points = str(int(round(font_size_pt * 2)))
+            for tag in ("w:sz", "w:szCs"):
+                size = OxmlElement(tag)
+                size.set(qn("w:val"), half_points)
+                properties.append(size)
         color = OxmlElement("w:color")
         text_color = _safe_color(text_style.get("color"))
         color.set(qn("w:val"), text_color[1:] if text_color else "0563C1")
@@ -2547,6 +2589,9 @@ class _PdfRenderer:
             if style:
                 declarations.append(style)
         text_style = _text_style_attrs(kinds)
+        font_size = _safe_font_size(text_style.get("fontSize"))
+        if font_size:
+            declarations.append(f"font-size: {font_size}")
         color = _safe_color(text_style.get("color"))
         if color:
             declarations.append(f"color: {color}")

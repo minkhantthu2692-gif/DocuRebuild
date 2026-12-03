@@ -4,6 +4,38 @@ All notable changes to DocuRebuild are recorded here. This project follows
 [Semantic Versioning](https://semver.org/) and the desktop application is the
 supported 1.0 distribution.
 
+## [Unreleased]
+
+### Added
+
+- **Selection formatting toolbar.** Selecting text in the editor opens a compact
+  glass toolbar beside the selection. It keeps the selection and focus, offers
+  cut/copy/paste, bold, italic, underline, text and highlight colours, font size
+  and a More options panel with font family, colours, strike, super/subscript,
+  alignment, lists, indent/outdent, undo/redo, select all/paragraph and clear
+  formatting.
+  It follows the Light/Dark/System theme and the glass-blur setting, clamps
+  inside the viewport, dismisses on outside click or Escape, and works in English
+  and Burmese. Paste uses a narrow native shell command, so rich clipboard
+  content works without granting the page clipboard-read permission.
+- **Font-size formatting and export.** Text can be given an explicit 12–48 px
+  size or reset to the document default. The size is stored in the existing
+  `textStyle` mark and preserved in Markdown, DOCX and PDF exports.
+
+### Verification
+
+523 backend tests, 79 web files / 470 web tests, typecheck, lint and production
+build clean. The rebuilt package passed all 12 `npm run smoke:desktop` steps.
+
+### Build
+
+Rebuilt `dist/desktop-installer/DocuRebuild-1.1.8-setup.exe` from this tree:
+201,362,044 bytes (192.03 MiB), SHA-256
+`19B25A896A9435C43F1D559FB9CA12EE877FACBF487301915C94687B30CCAD79`. This
+rebuild includes the changes above and supersedes the earlier local 1.1.8
+artifact. No code signing certificate is configured and no GitHub release asset
+has been published.
+
 ## [1.1.8] - 2026-12-03
 
 A Windows x64 feature build adding optional source-page verification to the text
@@ -38,8 +70,9 @@ was not repeated because a 1.1.7 installation is present on this machine.
 
 ### Build
 
-Installer: `dist/desktop-installer/DocuRebuild-1.1.8-setup.exe`, 201,357,069
-bytes (192.03 MiB), SHA-256
+First local 1.1.8 build (superseded by the rebuild above):
+`dist/desktop-installer/DocuRebuild-1.1.8-setup.exe`, 201,357,069 bytes
+(192.03 MiB), SHA-256
 `42934EC83321E16AFE4B1DD92051306F2428668E556ECD11800747944D4267F4`. No code
 signing certificate is configured and no GitHub release asset was published.
 

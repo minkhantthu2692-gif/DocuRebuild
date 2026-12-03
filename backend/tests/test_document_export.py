@@ -848,3 +848,55 @@ def test_markdown_export_drops_unsafe_colour_values() -> None:
     assert "Plain" in markdown
     assert "url(" not in markdown
     assert "<span" not in markdown
+
+def test_markdown_export_keeps_safe_text_size() -> None:
+    document = {
+        "type": "doc",
+        "content": [
+            {
+                "type": "paragraph",
+                "content": [
+                    {
+                        "type": "text",
+                        "text": "Sized",
+                        "marks": [
+                            {
+                                "type": "textStyle",
+                                "attrs": {"fontSize": "18px"},
+                            }
+                        ],
+                    }
+                ],
+            }
+        ],
+    }
+
+    markdown = render_markdown(document)
+    assert 'font-size: 18px' in markdown
+    assert "Sized" in markdown
+
+
+def test_markdown_export_drops_unsafe_text_size() -> None:
+    document = {
+        "type": "doc",
+        "content": [
+            {
+                "type": "paragraph",
+                "content": [
+                    {
+                        "type": "text",
+                        "text": "Unsafe",
+                        "marks": [
+                            {
+                                "type": "textStyle",
+                                "attrs": {"fontSize": "12px; color: red"},
+                            }
+                        ],
+                    }
+                ],
+            }
+        ],
+    }
+
+    markdown = render_markdown(document)
+    assert markdown == "Unsafe\n"
