@@ -15,10 +15,9 @@ of 2026-12-03; do not reconstruct context by re-reading the rest of the docs.
 FRESH SESSION CHECKS
 - Working directory: C:\Users\minkh\OneDrive\Desktop\DocuRebuild
 - Run git status -sb and git log --oneline -10. At handover: branch `main`, HEAD
-  is the v1.1.7 release commit and the working tree carries the v1.1.8 feature.
-  Use `git log --oneline -10` for the exact hash. v1.1.4 remains the latest
-  published GitHub release from tag `v1.1.4` at `6d17b57`; no v1.1.7 or v1.1.8
-  release asset has been published.
+  is the v1.1.8 release commit `97b5de4` and was pushed to `origin/main`.
+  v1.1.4 remains the latest published GitHub release from tag `v1.1.4` at
+  `6d17b57`; no v1.1.7 or v1.1.8 release asset has been published.
 - Do not create a new project or re-initialise git.
 - AGENTS.md is loaded automatically and is the entry point. Read
   PROJECT_MEMORY.md and ROADMAP.md on demand per its reading order; do not bulk
@@ -178,6 +177,7 @@ SESSION LOG (most recent first; append after each approved task)
   build clean. Built as 1.1.8; the packaged build passed 12/12 smoke steps in
   18 s. Full install/uninstall/reinstall QA was not repeated because a 1.1.7
   installation is present; no GitHub release asset has been published.
+  Committed as `97b5de4` and pushed to `origin/main`.
 - 2026-12-03: Floating text reconstruction. Added a draggable/resizable editor
   panel with accurate/grammar/context modes, optional bounded surrounding
   context, custom instructions, streaming/Stop/Retry, side-by-side diff,
