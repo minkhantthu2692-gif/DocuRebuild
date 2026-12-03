@@ -354,7 +354,8 @@
       "equation_transcription": "ညီမျှခြင်း ကူးယူခြင်း",
       "table_structure": "ဇယား ဖတ်ခြင်း",
       "assistant_chat": "AI အထောက်အကူ စကားပြောခြင်း",
-      "translation": "AI ဘာသာပြန်"
+      "translation": "AI ဘာသာပြန်",
+      "reconstruction": "AI စာသား ပြန်လည်တည်ဆောက်ခြင်း"
     },
     "history": {
       "title": "AI အသုံးပြုမှု မှတ်တမ်း",

@@ -354,7 +354,8 @@
       "equation_transcription": "Equation transcription",
       "table_structure": "Table reading",
       "assistant_chat": "AI assistant chat",
-      "translation": "AI translator"
+      "translation": "AI translator",
+      "reconstruction": "AI text reconstruction"
     },
     "history": {
       "title": "AI usage history",

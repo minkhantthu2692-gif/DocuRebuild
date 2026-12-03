@@ -4,13 +4,14 @@ This is the short, current roadmap for the Windows x64 desktop release.
 `docs/archive/roadmap-detailed.md` keeps the detailed phase-by-phase history;
 `PROJECT_MEMORY.md` records architecture and handover context.
 
-Last updated: 2026-12-03 (v1.1.6 built and smoke-tested from the current tree;
-it adds Word-like editor colours, the floating translator with local cache and
-history, simpler global AI task routing and the single glass-blur slider on top
-of the AI Assistant panel, workspace Full View, the source-viewer Hand tool and
-the smaller desktop payload from 1.1.5. v1.1.4 remains the latest published
-release from tag `v1.1.4` at commit `6d17b57` until the v1.1.6 upload is
-verified; v1.1.1 remains available. All `01_MUST_HAVE` and `02_SHOULD_HAVE`
+Last updated: 2026-12-03 (v1.1.7 built and smoke-tested from the current tree;
+it adds the floating text reconstruction panel with local cache and history on
+top of 1.1.6's Word-like editor colours, floating translator with local cache,
+history and a 183-language picker, simpler global AI task routing and the single
+glass-blur slider, plus the AI Assistant panel, workspace Full View, the
+source-viewer Hand tool and the smaller desktop payload from 1.1.5. No GitHub
+release asset has been published. v1.1.4 remains the latest published release
+from tag `v1.1.4` at commit `6d17b57`; v1.1.1 remains available. All `01_MUST_HAVE` and `02_SHOULD_HAVE`
 prompt-pack tasks are complete; the quick-win regression audit found no defect;
 optional tasks 01, 03 and 05 are evaluated, task 01's approved read-only
 cross-page review is implemented, task 04 is applied and verified, task 02
@@ -22,24 +23,23 @@ refreshed in `CONTINUE_PROMPT.md`).
 
 ## Release status
 
-**DocuRebuild 1.1.6 is the current Windows x64 release candidate (built and
-smoke-tested 3 December 2026; publication is pending final upload verification).**
-The installer, bundled OCR, local database/storage, BYOK AI, backup/restore and
-export are implemented and verified. Everything labelled *Complete* in the 1.x
-MUST HAVE table plus the 1.1.5/1.1.6 editor and AI improvements ships in
-`DocuRebuild-1.1.6-setup.exe`.
+**DocuRebuild 1.1.7 is the current Windows x64 release candidate and has no
+GitHub release asset.** The installer, bundled OCR, local database/storage, BYOK
+AI, backup/restore and export are implemented and verified. Everything labelled
+*Complete* in the 1.x MUST HAVE table plus the 1.1.5/1.1.6 editor and AI
+improvements and the 1.1.7 reconstruction panel ship in
+`DocuRebuild-1.1.7-setup.exe`.
 
-Its installer is `dist/desktop-installer/DocuRebuild-1.1.6-setup.exe`
-(201,320,608 bytes, 191.99 MiB, SHA-256
-`76440253C2F40F99A6DED199558C655D3C057068D1905ABCA329E3F563DF890E`). The
-packaged `win-unpacked` build reported version 1.1.6 and passed all 12
+Its installer is `dist/desktop-installer/DocuRebuild-1.1.7-setup.exe`
+(201,349,405 bytes, 192.02 MiB, SHA-256
+`CCC9550FB48BF44B64C1C0444DA6254AB0031E1956253FA3E245F7883F36BE6E`). The
+packaged `win-unpacked` build reported version 1.1.7 and passed all 12
 `npm run smoke:desktop` steps in 14 s. The release adds Word-like text,
-highlight and paragraph colours; the floating translator with local cache and
-history; simpler global AI task routing; the single glass-blur slider; the AI
-  Assistant panel; workspace Full View; the source-viewer Hand tool; and the
-  smaller desktop payload. The local tree since that build also adds the full
-  183-language ISO 639-1 translator picker, so rebuild and re-smoke the installer
-  before publishing 1.1.6.
+highlight and paragraph colours; the floating translator with local cache,
+history and a searchable 183-language ISO 639-1 picker; the floating text
+reconstruction panel with local cache and history; simpler global AI task
+routing; the single glass-blur slider; the AI Assistant panel; workspace Full
+View; the source-viewer Hand tool; and the smaller desktop payload.
 
 **The latest published release remains
 [v1.1.4](https://github.com/minkhantthu2692-gif/DocuRebuild/releases/tag/v1.1.4)
@@ -52,7 +52,7 @@ cancellation and stale-run recovery on top of 1.1.3. The installed build passed
 12/12 desktop smoke steps in 13 s, and install -> smoke -> uninstall (project data
 retained) -> reinstall was verified on Windows 11 x64.
 
-## 1.1.6 release contents
+## 1.1.7 release contents
 
 **AI Assistant panel.** The editor toolbar opens a resizable right-side chat
 that reuses the existing BYOK providers and dynamic model lists, with streaming,
@@ -65,13 +65,31 @@ attachments and recent context first, and only an uncertain band may send up to
 five candidate questions to the configured model; saved answers are never sent,
 paid connections never make that hidden call, and **Retry with real AI** bypasses
 the cache. Entries expire after 30 days, cap at 200 per project and can be
-cleared. Current tree: 506 backend tests, 66 web files / 431 web tests,
+cleared. Current tree: 516 backend tests, 76 web files / 451 web tests,
 typecheck, lint and production build clean. The packaged assistant build passed
 12/12 smoke steps in 17 s (run from an isolated profile copy because a
 user-installed instance held the normal profile lock), and a live check opened
 the assistant panel, called the packaged sessions API (HTTP 200), listed all six
 prompts and inserted one. No live provider stream was exercised in the disposable
-profile; streaming and cache behaviour are covered by tests. Ships in 1.1.6.
+profile; streaming and cache behaviour are covered by tests. Included in 1.1.7.
+
+**Floating text reconstruction.** The editor toolbar also opens a draggable,
+resizable reconstruction panel for damaged or incomplete text. Accurate,
+grammar/spelling and context-based modes repair OCR errors without translating;
+optional custom instructions and a bounded surrounding-document context refine
+the request. Results stream with Stop and Retry with real AI, can be reviewed in
+a side-by-side diff, and are copied, accepted as the working original, appended
+to the document or used to replace the selection; the editor is never changed
+until the user chooses Insert or Replace selection and every edit stays
+undoable. Exact/normalized/near-identical results are reused from the project
+database without an AI call; the cache identity includes mode, instructions,
+context hash and model, entries expire after 30 days, cap at 500, and searchable
+history is cleared independently. Text over the 1,000-character default limit is
+refused or processed in ordered parts, never truncated. Project schema migration
+14 adds the cache and history tables. Current tree verification after this work:
+516 backend tests, 76 web files / 451 web tests, typecheck, lint and production
+build clean. The 1.1.7 installer includes the panel and passed all 12 packaged
+smoke steps in 14 s; no GitHub release asset has been published.
 
 **Workspace Full View.** A new workspace button and `F11` switch the Electron
 window to native full screen, hiding the Windows taskbar and the app status bar.
@@ -87,15 +105,15 @@ typecheck, lint and production build clean. A fresh local installer from this tr
 / 191.92 MiB, SHA-256
 `02F2A62DDD2685270EBD58FD97C210D2E5C05D86FC2A976A99ECCBD7B0810596`); its
 packaged `win-unpacked` build passed 12/12 smoke steps in 15 s. The smoke suite
-does not exercise Full View itself. Ships in 1.1.6.
+does not exercise Full View itself. Included in 1.1.7.
 
 **Smaller desktop payload.** The PyInstaller sidecar omits unused MuPDF
 development headers and import libraries, and the Tesseract payload drops 20
 unused Pango/Cairo/GLib/fontconfig DLLs while keeping `libexpat` and `libiconv`
 for `libarchive`. A clean packaged build fell from 195.93 MB to 191.91 MB and the
 installed footprint from 598.41 MB to 582.79 MB. The 12/12 desktop smoke suite
-and the real-scan OCR benchmark were unchanged; the smaller installer ships in
-1.1.6.
+and the real-scan OCR benchmark were unchanged; the smaller installer is
+included in 1.1.7.
 
 **1.1.3 was built and smoke-tested but not published on its own; its changes
 ship in 1.1.4.** Its installer is
@@ -380,15 +398,16 @@ prompt pack are complete. Each task has a detailed evidence section in
 | 01 MUST HAVE | Real-scan OCR baseline, accessibility audit, large-document performance/cancellation, desktop E2E smoke suite | `docs/ocr-benchmark.md`, `docs/performance.md`, `npm run smoke:desktop`, archived report §§13-15 | `8cb208c`, `09b5f99`, `ad7809d` |
 | 02 SHOULD HAVE | Page-wide figure detection, page-wide equation proposals, nested table separation, opaque PDF drawing extraction | `docs/figure-detection.md`, `docs/archive/task-history/should-have.md`, archived report §16 | `04f0b5f`, `0708826`, `25ffbc7`, `0d2aa0e` |
 
-Current tree verification: 506 backend tests, 66 web files / 431 tests,
+Current tree verification: 516 backend tests, 76 web files / 451 tests,
 typecheck, lint and production build clean. These commits are on `main` after
 the v1.1.1 release tag. The locally verified 1.1.2 and 1.1.3 installers carry
 the post-v1.1.1 work (1.1.3 adds the equation-extraction normalisation); the
 locally verified 1.1.4 build adds OCR cancellation and stale-run recovery. The
-1.1.6 tree adds Word-like editor colours, the floating translator, simpler AI
-task routing, the blur slider, the AI Assistant panel, Full View and the smaller
-payload; it is built and smoke-tested, with release publication pending final
-upload verification.
+1.1.7 tree adds Word-like editor colours, the floating translator with a
+183-language picker, the floating text reconstruction panel with local cache and
+history, simpler AI task routing, the blur slider, the AI Assistant panel, Full
+View and the smaller payload; it is built and smoke-tested, with no GitHub
+release asset published.
 
 ## Known gaps for a wider (non-Windows) production release
 

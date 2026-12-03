@@ -553,7 +553,8 @@ export type AiTaskId =
   | "equation_transcription"
   | "table_structure"
   | "assistant_chat"
-  | "translation";
+  | "translation"
+  | "reconstruction";
 
 /** "default" is the fallback route used by tasks without their own route. */
 export type AiRouteTask = AiTaskId | "default";
@@ -956,6 +957,93 @@ export type TranslationStreamEvent =
   | { type: "delta"; text: string }
   | TranslationStreamDone
   | TranslationStreamError;
+
+export type ReconstructionMode = "accurate" | "grammar" | "context";
+
+/** How a cached reconstruction matched; "partial" means only some chunks hit. */
+export type ReconstructionCacheMode =
+  | "exact"
+  | "normalized"
+  | "similar"
+  | "partial"
+  | "miss";
+
+export interface ReconstructionRequestInput {
+  text: string;
+  mode: ReconstructionMode;
+  instructions?: string;
+  /** Surrounding document context used to resolve ambiguous passages. */
+  context?: string;
+  connection_id?: string | null;
+  model_id?: string | null;
+  bypass_cache?: boolean;
+  allow_similar?: boolean;
+  /** Per-request size guard; longer text is split, never truncated. */
+  character_limit?: number;
+  allow_chunking?: boolean;
+  confirm_paid?: boolean;
+}
+
+export interface ReconstructionHistoryEntry {
+  id: string;
+  source_text: string;
+  reconstructed_text: string;
+  mode: ReconstructionMode;
+  instructions: string;
+  context_text: string;
+  provider: string | null;
+  model: string | null;
+  cached: boolean;
+  created_at: string;
+}
+
+export interface ReconstructionHistoryResponse {
+  entries: ReconstructionHistoryEntry[];
+}
+
+export interface ReconstructionCacheStats {
+  entries: number;
+  limit: number;
+  ttl_days: number;
+}
+
+export interface ReconstructionStreamMeta {
+  type: "meta";
+  cached: boolean;
+  cache_mode: ReconstructionCacheMode;
+  mode: ReconstructionMode;
+  cached_chunks: number;
+  chunks: number;
+  characters: number;
+  character_limit: number;
+  context_characters: number;
+  provider?: string | null;
+  model?: string | null;
+}
+
+export interface ReconstructionStreamDone {
+  type: "done";
+  cached: boolean;
+  cache_mode: ReconstructionCacheMode;
+  provider?: string | null;
+  model?: string | null;
+  input_tokens?: number | null;
+  output_tokens?: number | null;
+  entry?: ReconstructionHistoryEntry;
+}
+
+export interface ReconstructionStreamError {
+  type: "error";
+  code: string;
+  message: string;
+}
+
+export type ReconstructionStreamEvent =
+  | ReconstructionStreamMeta
+  | { type: "delta"; text: string }
+  | ReconstructionStreamDone
+  | ReconstructionStreamError;
+
 export type AiUsageOutcome = "success" | "error";
 export type AiTask = "ocr_cleanup";
 

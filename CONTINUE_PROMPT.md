@@ -15,9 +15,9 @@ of 2026-12-03; do not reconstruct context by re-reading the rest of the docs.
 FRESH SESSION CHECKS
 - Working directory: C:\Users\minkh\OneDrive\Desktop\DocuRebuild
 - Run git status -sb and git log --oneline -10. At handover: branch `main`, HEAD
-  is the v1.1.6 release tree. Use `git log --oneline -10` for the exact hash.
+  is the v1.1.7 release tree. Use `git log --oneline -10` for the exact hash.
   v1.1.4 remains the latest published GitHub release from tag `v1.1.4` at
-  `6d17b57` until the v1.1.6 upload is verified.
+  `6d17b57`; no v1.1.7 release asset has been published.
 - Do not create a new project or re-initialise git.
 - AGENTS.md is loaded automatically and is the entry point. Read
   PROJECT_MEMORY.md and ROADMAP.md on demand per its reading order; do not bulk
@@ -32,19 +32,23 @@ SCOPE (non-negotiable)
   OCR/AI result stays a reviewable proposal; imported originals are immutable.
 
 CURRENT VERIFIED STATE
-- Version 1.1.6 is built and smoke-tested under the owner's explicit release
-  request; publication is pending final upload verification. v1.1.4 remains the
-  latest published GitHub release from tag `v1.1.4` at commit `6d17b57`, and
-  v1.1.1 remains available.
-- Latest checks: 507 backend tests, 73 web files / 436 tests, typecheck, lint and
-  production build clean. The 1.1.6 tree adds Word-like editor colours, the
+- Version 1.1.7 is built and smoke-tested; no GitHub release asset is published.
+  v1.1.4 remains the latest published GitHub release from tag `v1.1.4` at commit
+  `6d17b57`, and v1.1.1 remains available. The unpublished 1.1.6 local build is
+  superseded.
+- Latest checks: 516 backend tests, 76 web files / 451 tests, typecheck, lint and
+  production build clean. The 1.1.7 tree adds the floating text reconstruction
+  panel with local cache/history on top of 1.1.6's Word-like editor colours, the
   floating translator with local cache/history and its full 183-language ISO
   639-1 picker, simpler global AI task routing, the single glass-blur slider, the
   AI Assistant panel, Full View and the smaller desktop payload. The packaged
-  1.1.6 build reported version 1.1.6 and passed 12/12 smoke steps in 14 s. That
-  installer predates the full-language picker, so rebuild and re-smoke before
-  publishing. The smoke does not exercise Cancel or Full View; cancellation is
-  covered by backend tests and Full View by component/IPC tests.
+  1.1.7 build passed 12/12 smoke steps in 14 s. The smoke does not exercise
+  Cancel or Full View; cancellation is covered by backend tests and Full View by
+  component/IPC tests.
+- Locally built 1.1.7 installer:
+  `dist/desktop-installer/DocuRebuild-1.1.7-setup.exe`, 201,349,405 bytes
+  (192.02 MiB), SHA-256
+  `CCC9550FB48BF44B64C1C0444DA6254AB0031E1956253FA3E245F7883F36BE6E`.
 - Published 1.1.4 installer: DocuRebuild-1.1.4-setup.exe,
   205,449,910 bytes (195.93 MB), SHA-256
   38F29388F64DF555BF9C46DBDBC094CE2868FE4DE84BE619B212FD9837758DD6; re-downloaded
@@ -72,8 +76,8 @@ CURRENT VERIFIED STATE
   1.1.1. The 1.1.2 installer (56BEA0EB...88117) also remains in dist/ unchanged.
 
 BASELINE COMMANDS (run before changing behaviour)
-  backend\.venv\Scripts\python.exe -m pytest backend/tests -q   # 506 passed
-  npm run test:web                                             # 431 tests / 66 files
+  backend\.venv\Scripts\python.exe -m pytest backend/tests -q   # 516 passed
+  npm run test:web                                             # 451 tests / 76 files
   npm run typecheck
   npm run lint
   npm run build                 # UI changes
@@ -101,12 +105,10 @@ REMAINING WORK
   with a benchmark-backed decision not to implement; Tesseract remains the sole
   default engine. Mobile/PWA/camera/cloud are out of scope, not backlog.
 - OCR cancellation and stale-run recovery are done (see the session log).
-- The workspace Full View change and its local installer are committed and
-  pushed, and ships in 1.1.6; publication is pending verification. The packaged
-  smoke suite does not exercise Full
-  View itself; no additional Full View-specific smoke step has been added. Do
-  not publish a newer installer without an explicit owner request and a newly
-  verified asset.
+- The workspace Full View change is committed and pushed and is included in
+  1.1.7. The packaged smoke suite does not exercise Full View itself; no
+  additional Full View-specific smoke step has been added. Do not publish a
+  newer installer without an explicit owner request and a newly verified asset.
 - Other recorded items are known gaps, not tasks unless the owner approves one:
   a larger real-scan corpus, text-only merged-cell detection, a bundled offline
   LaTeX typesetter, OMML edge cases, automatic update checking and account-level
@@ -154,6 +156,20 @@ WORKING RULES
   verified checksum evidence.
 
 SESSION LOG (most recent first; append after each approved task)
+- 2026-12-03: Floating text reconstruction. Added a draggable/resizable editor
+  panel with accurate/grammar/context modes, optional bounded surrounding
+  context, custom instructions, streaming/Stop/Retry, side-by-side diff,
+  copy/accept/back-to-original/insert/replace-selection actions, a
+  `reconstruction` AI task, project schema migration 14 for local
+  cache/history, exact/normalized/near-identical cache identity keyed by
+  mode/instructions/context hash/model, searchable history, and character-limit
+  chunking with no silent truncation. Shared URL/text helpers were extracted to
+  `backend/app/services/text_match.py`. Added backend route/service/schema tests,
+  shared reconstruction contracts, layout/context helpers and component tests,
+  plus en/my locale keys. Verified with 516 backend tests, 76 web files / 451
+  web tests, typecheck, lint and production build clean. Built as 1.1.7; the
+  packaged build passed 12/12 smoke steps in 14 s. No GitHub release asset has
+  been published.
 - 2026-11-29: AI Assistant panel. Added the editor toolbar toggle, resizable
   Chat/History/Prompts panel, BYOK streaming with Stop/Retry/Regenerate/Copy,
   English/Burmese reply preference with explicit-message precedence, project
@@ -179,7 +195,7 @@ SESSION LOG (most recent first; append after each approved task)
   tree is `dist/desktop-installer-fullview/DocuRebuild-1.1.4-setup.exe`
   (201,237,512 bytes / 191.92 MiB, SHA-256
   02F2A62D...810596); packaged `win-unpacked` smoke passed 12/12 in 15 s. The
-  smoke does not exercise Full View itself. Committed and pushed; ships in 1.1.6.
+  smoke does not exercise Full View itself. Committed and pushed; ships in 1.1.7.
 - 2026-11-29 e6dca6f: smaller Windows payload. The PyInstaller spec omits unused
   MuPDF development headers/import libraries and `prepare-tesseract.mjs` drops 20
   unused Pango/Cairo/GLib/fontconfig DLLs while keeping `libexpat`/`libiconv` for
@@ -187,7 +203,7 @@ SESSION LOG (most recent first; append after each approved task)
   `dist/desktop-installer-trim/DocuRebuild-1.1.4-setup.exe`, 201,236,380 bytes
   (191.91 MB), SHA-256 3E48ABD0...EDE6074; 12/12 packaged smoke in 13 s and
   real-scan OCR unchanged at 22.64% CER / 73.66% WER. Installed footprint
-  598.41 -> 582.79 MB. Committed and pushed; ships in 1.1.6.
+  598.41 -> 582.79 MB. Committed and pushed; ships in 1.1.7.
 - 2026-11-28: 1.1.4 published. Annotated tag `v1.1.4` at `6d17b57` pushed and a
   non-draft GitHub release created with DocuRebuild-1.1.4-setup.exe
   (205,449,910 bytes, SHA-256 38F29388...58DD6). Installer QA on Windows 11 x64:

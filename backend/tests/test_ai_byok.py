@@ -411,6 +411,7 @@ def test_global_default_covers_every_task_and_reset_restores_it(
         "table_structure",
         "assistant_chat",
         "translation",
+        "reconstruction",
     }
     for task in tasks.values():
         assert task["configured"] is True

@@ -33,6 +33,11 @@ import { AssistantPanel } from "@/components/workspace/assistant-panel";
 import { AssistantPanelContext } from "@/components/workspace/assistant-context";
 import { EditorPanel } from "@/components/workspace/editor-panel";
 import {
+  ReconstructionPanelContext,
+  type ReconstructionEditorBridge,
+} from "@/components/workspace/reconstruction-context";
+import { ReconstructionPanel } from "@/components/workspace/reconstruction-panel";
+import {
   TranslatorPanelContext,
   type TranslatorInsertHandler,
 } from "@/components/workspace/translator-context";
@@ -60,6 +65,10 @@ import { useAppSettings } from "@/hooks/use-app";
 import { useOpenProject, useProject } from "@/hooks/use-projects";
 import { useFullView } from "@/providers/full-view-context";
 import { readAssistantLayout, writeAssistantLayout } from "@/lib/assistant-layout";
+import {
+  readReconstructionLayout,
+  writeReconstructionLayout,
+} from "@/lib/reconstruction-layout";
 import {
   readTranslatorLayout,
   writeTranslatorLayout,
@@ -150,6 +159,42 @@ export function WorkspacePage() {
     }),
     [translatorOpen, translatorInsert, registerTranslatorInsert],
   );
+
+  const [reconstructionOpen, setReconstructionOpen] = useState(
+    () => readReconstructionLayout().open,
+  );
+
+  useEffect(() => {
+    writeReconstructionLayout({
+      ...readReconstructionLayout(),
+      open: reconstructionOpen,
+    });
+  }, [reconstructionOpen]);
+
+  const [reconstructionBridge, setReconstructionBridge] =
+    useState<ReconstructionEditorBridge | null>(null);
+  const registerReconstructionBridge = useCallback(
+    (bridge: ReconstructionEditorBridge | null) => {
+      setReconstructionBridge(() => bridge);
+      return () =>
+        setReconstructionBridge((current: ReconstructionEditorBridge | null) =>
+          current === bridge ? null : current,
+        );
+    },
+    [],
+  );
+
+  const reconstructionControls = useMemo(
+    () => ({
+      open: reconstructionOpen,
+      setOpen: setReconstructionOpen,
+      toggle: () => setReconstructionOpen((current) => !current),
+      bridge: reconstructionBridge,
+      registerBridge: registerReconstructionBridge,
+    }),
+    [reconstructionOpen, reconstructionBridge, registerReconstructionBridge],
+  );
+
   const containerRef = useRef<HTMLDivElement>(null);
   const [renameOpen, setRenameOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -230,6 +275,7 @@ export function WorkspacePage() {
     <WorkspaceActionsProvider>
       <AssistantPanelContext.Provider value={assistantControls}>
       <TranslatorPanelContext.Provider value={translatorControls}>
+      <ReconstructionPanelContext.Provider value={reconstructionControls}>
       <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex h-panel shrink-0 items-center gap-1.5 border-b border-border/60 bg-background/40 px-2.5 glass-blur">
         <Tooltip>
@@ -419,6 +465,8 @@ export function WorkspacePage() {
 
       {translatorOpen ? <TranslatorPanel projectId={projectId} /> : null}
 
+      {reconstructionOpen ? <ReconstructionPanel projectId={projectId} /> : null}
+
       <RenameProjectDialog
         project={project}
         open={renameOpen}
@@ -452,6 +500,7 @@ export function WorkspacePage() {
         onOpenChange={setRestorePagesOpen}
       />
       </div>
+      </ReconstructionPanelContext.Provider>
       </TranslatorPanelContext.Provider>
       </AssistantPanelContext.Provider>
     </WorkspaceActionsProvider>

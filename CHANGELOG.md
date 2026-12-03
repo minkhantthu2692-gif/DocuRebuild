@@ -4,12 +4,53 @@ All notable changes to DocuRebuild are recorded here. This project follows
 [Semantic Versioning](https://semver.org/) and the desktop application is the
 supported 1.0 distribution.
 
+## [1.1.7] - 2026-12-03
+
+A Windows x64 feature build adding the floating text reconstruction panel on top
+of 1.1.6. Project schema migration 14 adds the reconstruction cache and history
+tables; existing projects upgrade automatically.
+
+### Added
+
+- **Floating text reconstruction.** A toolbar button opens a draggable,
+  resizable reconstruction panel that repairs OCR errors, damaged characters and
+  incomplete wording without translating. Accurate, grammar/spelling and
+  context-based modes cover different repair intents; an optional custom
+  instruction and a bounded surrounding-document context refine the request.
+  Results stream with Stop and Retry, can be compared side by side and marked
+  in brackets when a reading is uncertain, then copied, accepted as the working
+  original, appended to the document or used to replace the current selection.
+  Existing text is never overwritten until the user chooses Insert or Replace
+  selection, and every editor edit remains a normal undoable transaction. This
+  adds the `reconstruction` AI task, so the global default route, task overrides,
+  BYOK keys, limits, paid confirmation and the usage ledger all apply.
+- **Local reconstruction cache and history.** Exact and normalized repeats are
+  answered from the project database without an AI call; near-identical text may
+  reuse a result only when it differs by a few characters, and **Retry with real
+  AI** bypasses the cache. The cache identity also includes the mode, custom
+  instructions, a SHA-256 fingerprint of the surrounding context and the resolved
+  model. Long text is processed in ordered parts so each part is cached
+  independently; it is refused with a visible warning when chunking is off and is
+  never truncated. Entries expire after 30 days and the cache is bounded at 500
+  items. Searchable history can be reused, deleted or cleared independently of
+  the cache. Both tables live in the project database and travel with a backup.
+
+### Build
+
+- Windows x64 installer:
+  `dist/desktop-installer/DocuRebuild-1.1.7-setup.exe`, 201,349,405 bytes
+  (192.02 MiB), SHA-256
+  `CCC9550FB48BF44B64C1C0444DA6254AB0031E1956253FA3E245F7883F36BE6E`.
+  The packaged `win-unpacked` build reported version 1.1.7 and passed all 12
+  `npm run smoke:desktop` steps in 14 s. No GitHub release asset has been
+  published.
+
 ## [1.1.6] - 2026-12-03
 
 A Windows x64 feature build adding Word-like editor colours, the floating
 translator, simpler AI task routing and the single glass-blur slider on top of
-1.1.5. No schema migration beyond the assistant and translation tables already
-recorded in the unreleased tree; existing projects upgrade automatically.
+1.1.5. It was built and smoke-tested as an unpublished local build but is
+superseded by 1.1.7, which adds the floating text reconstruction panel.
 
 ### Added
 
@@ -93,13 +134,13 @@ recorded in the unreleased tree; existing projects upgrade automatically.
 
 ### Build
 
-- Windows x64 installer:
-  `dist/desktop-installer/DocuRebuild-1.1.6-setup.exe`, 201,320,608 bytes
-  (191.99 MiB), SHA-256
-  `76440253C2F40F99A6DED199558C655D3C057068D1905ABCA329E3F563DF890E`.
-  The packaged `win-unpacked` build reported version 1.1.6 and passed all 12
-  `npm run smoke:desktop` steps in 14 s. Release publication is pending final
-  asset upload and verification.
+- Unpublished local Windows x64 build:
+  `dist/desktop-installer/DocuRebuild-1.1.6-setup.exe`, 201,326,613 bytes
+  (192.00 MiB), SHA-256
+  `C8ACF26C631177C5C3CD5FBA83A01FDF956C1B791F98D4D2AD3A51153BB00A01`.
+  The packaged build reported version 1.1.6 and passed all 12
+  `npm run smoke:desktop` steps in 14 s. It predates the reconstruction panel
+  and is superseded by the 1.1.7 build above.
 
 ## [1.1.5] - 2026-11-29
 

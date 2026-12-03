@@ -23,6 +23,7 @@ from app.api.routes import (
     health,
     ocr,
     projects,
+    reconstruction,
     regions,
     settings as settings_routes,
     system,
@@ -126,6 +127,7 @@ def create_app() -> FastAPI:
     app.include_router(ai.router, prefix="/api")
     app.include_router(assistant.router, prefix="/api")
     app.include_router(translator.router, prefix="/api")
+    app.include_router(reconstruction.router, prefix="/api")
 
     web_dist = app_settings.web_dist
     if web_dist is not None:

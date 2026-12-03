@@ -81,6 +81,9 @@ import type {
   ProjectDetail,
   ProjectRegionProposals,
   ProjectSummary,
+  ReconstructionCacheStats,
+  ReconstructionHistoryResponse,
+  ReconstructionRequestInput,
   RegionProposals,
   TableProposal,
   TranslationCacheStats,
@@ -737,6 +740,63 @@ export const api = {
     try {
       response = await fetch(
         `${API_BASE}/projects/${projectId}/translator/translate`,
+        {
+          method: "POST",
+          headers: {
+            Accept: "text/event-stream",
+            "Content-Type": "application/json",
+            ...desktopAuthHeaders(),
+          },
+          body: JSON.stringify(payload),
+          signal,
+        },
+      );
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") throw error;
+      throw new ApiError("network_unreachable", "The local backend is not reachable.", 0);
+    }
+    if (!response.ok) {
+      throw await errorFromResponse(response);
+    }
+    return response;
+  },
+  listReconstructionHistory: (projectId: string, query = "") => {
+    const suffix = query.trim()
+      ? `?query=${encodeURIComponent(query.trim())}`
+      : "";
+    return request<ReconstructionHistoryResponse>(
+      `/projects/${projectId}/reconstruction/history${suffix}`,
+    );
+  },
+  deleteReconstructionHistoryEntry: (projectId: string, entryId: string) =>
+    request<{ ok: boolean }>(
+      `/projects/${projectId}/reconstruction/history/${entryId}`,
+      { method: "DELETE" },
+    ),
+  clearReconstructionHistory: (projectId: string) =>
+    request<{ deleted: number }>(
+      `/projects/${projectId}/reconstruction/history`,
+      { method: "DELETE" },
+    ),
+  getReconstructionCache: (projectId: string) =>
+    request<ReconstructionCacheStats>(
+      `/projects/${projectId}/reconstruction/cache`,
+    ),
+  clearReconstructionCache: (projectId: string) =>
+    request<{ deleted: number }>(
+      `/projects/${projectId}/reconstruction/cache`,
+      { method: "DELETE" },
+    ),
+  /** Open the reconstruction SSE response so the caller owns streaming and stop. */
+  streamReconstruction: async (
+    projectId: string,
+    payload: ReconstructionRequestInput,
+    signal?: AbortSignal,
+  ): Promise<Response> => {
+    let response: Response;
+    try {
+      response = await fetch(
+        `${API_BASE}/projects/${projectId}/reconstruction/reconstruct`,
         {
           method: "POST",
           headers: {

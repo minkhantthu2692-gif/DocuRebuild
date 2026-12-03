@@ -41,6 +41,7 @@ import {
   Type,
   Underline as UnderlineIcon,
   Undo2,
+  WandSparkles,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -123,10 +124,12 @@ import { resolveLocale } from "@/lib/format";
 import { normalizeLinkUrl } from "@/lib/link";
 import { ocrInsertionContent } from "@/lib/ocr-insertion";
 import { ocrReconstructionContent } from "@/lib/ocr-reconstruction";
+import { surroundingContext } from "@/lib/reconstruction-context";
 import { tableInsertionContent } from "@/lib/table-insertion";
 import { countCharacters, countWords } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import { useAssistantPanel } from "./assistant-context";
+import { useReconstructionPanel } from "./reconstruction-context";
 import { useTranslatorPanel } from "./translator-context";
 import { ColorPickerPopover } from "./color-picker-popover";
 import { DocumentLayoutDialog } from "./document-layout-dialog";
@@ -202,6 +205,11 @@ export function EditorPanel({ projectId, className }: EditorPanelProps) {
     toggle: toggleTranslator,
     registerInsert: registerTranslatorInsert,
   } = useTranslatorPanel();
+  const {
+    open: reconstructionOpen,
+    toggle: toggleReconstruction,
+    registerBridge: registerReconstructionBridge,
+  } = useReconstructionPanel();
 
   const documentQuery = useDocument(projectId);
   const settingsQuery = useAppSettings();
@@ -336,6 +344,47 @@ export function EditorPanel({ projectId, className }: EditorPanelProps) {
         .run();
     });
   }, [editor, registerTranslatorInsert]);
+
+  // Text reconstruction may read the current selection/context and, only when
+  // the user explicitly asks, append or replace text. Every edit is one editor
+  // transaction, so the document's own Undo/Redo history stays intact.
+  useEffect(() => {
+    if (!editor || !initialized) {
+      return registerReconstructionBridge(null);
+    }
+    return registerReconstructionBridge({
+      insertText: (text) => {
+        const trimmed = text.trim();
+        if (!trimmed) return;
+        editor
+          .chain()
+          .focus("end")
+          .insertContent(ocrInsertionContent(trimmed, null))
+          .run();
+      },
+      replaceSelection: (text) => {
+        const trimmed = text.trim();
+        if (!trimmed || !editor.isEditable) return false;
+        editor
+          .chain()
+          .focus()
+          .insertContent(ocrInsertionContent(trimmed, null))
+          .run();
+        return true;
+      },
+      getSelectionText: () => {
+        const { from, to } = editor.state.selection;
+        if (from === to) return "";
+        return editor.state.doc.textBetween(from, to, "\n");
+      },
+      getContextText: (anchor) => {
+        const documentText =
+          latestText.current ||
+          editor.getText({ blockSeparator: "\n\n" });
+        return surroundingContext(documentText, anchor ?? "");
+      },
+    });
+  }, [editor, initialized, registerReconstructionBridge]);
 
   useEffect(() => {
     if (!editor || !initialized || !insertion) return;
@@ -1362,6 +1411,17 @@ export function EditorPanel({ projectId, className }: EditorPanelProps) {
           icon={Languages}
           active={translatorOpen}
           onClick={toggleTranslator}
+        />
+
+        <ToolbarButton
+          label={
+            reconstructionOpen
+              ? t("editor.reconstruction.close")
+              : t("editor.reconstruction.open")
+          }
+          icon={WandSparkles}
+          active={reconstructionOpen}
+          onClick={toggleReconstruction}
         />
       </div>
 

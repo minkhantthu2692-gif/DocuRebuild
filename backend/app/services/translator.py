@@ -14,9 +14,7 @@ caller can always ask for a fresh translation.
 
 from __future__ import annotations
 
-import difflib
 import re
-import unicodedata
 import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -24,6 +22,12 @@ from typing import Any
 
 from app.core.errors import AppError
 from app.db.project_schema import project_db
+from app.services.text_match import (
+    model_key,
+    normalize_text,
+    similar_text,
+    similarity_ratio,
+)
 from app.services.translation_languages import (
     LANGUAGE_LABELS,
     LANGUAGES,
@@ -38,8 +42,6 @@ MAX_CHARACTER_LIMIT = 20_000
 CACHE_TTL_DAYS = 30
 CACHE_MAX_ENTRIES = 500
 CACHE_SCAN_LIMIT = 500
-SIMILARITY_THRESHOLD = 0.98
-SIMILARITY_LENGTH_RATIO = 0.12
 HISTORY_LIMIT = 100
 HISTORY_SEARCH_LIMIT = 200
 
@@ -83,13 +85,6 @@ _MYANMAR = re.compile(
 
 def _now() -> datetime:
     return datetime.now(timezone.utc)
-
-
-def normalize_text(value: str) -> str:
-    """Fold case, Unicode form and whitespace, keeping every meaningful mark."""
-    normalized = unicodedata.normalize("NFKC", value or "").casefold()
-    normalized = normalized.replace("\u200b", "")
-    return re.sub(r"\s+", " ", normalized).strip()
 
 
 def normalize_instructions(value: str) -> str:
@@ -183,12 +178,6 @@ def cache_identity(
         normalize_instructions(instructions),
         model_key,
     )
-
-
-def model_key(connection_id: str | None, model_id: str | None) -> str:
-    if not connection_id or not model_id:
-        return ""
-    return f"{connection_id}:{model_id}"
 
 
 def split_chunks(text: str, limit: int) -> list[str]:
@@ -300,18 +289,6 @@ def clear_cache(directory: Path) -> int:
     return int(deleted or 0)
 
 
-def _similar(left: str, right: str) -> bool:
-    """True only for texts that differ by a few characters, never a rephrase."""
-    if not left or not right:
-        return False
-    longest = max(len(left), len(right))
-    if abs(len(left) - len(right)) / longest > SIMILARITY_LENGTH_RATIO:
-        return False
-    return difflib.SequenceMatcher(a=left, b=right, autojunk=False).ratio() >= (
-        SIMILARITY_THRESHOLD
-    )
-
-
 def find_cached(
     directory: Path,
     *,
@@ -358,11 +335,9 @@ def find_cached(
         best: tuple[float, Any] | None = None
         for row in rows:
             candidate = row["normalized_source"]
-            if not _similar(normalized, candidate):
+            if not similar_text(normalized, candidate):
                 continue
-            score = difflib.SequenceMatcher(
-                a=normalized, b=candidate, autojunk=False
-            ).ratio()
+            score = similarity_ratio(normalized, candidate)
             if best is None or score > best[0]:
                 best = (score, row)
         if best is not None:

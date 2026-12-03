@@ -117,6 +117,9 @@ DocuRebuild.exe (Electron)
 | `services.ai` | Reviewable OCR cleanup proposals, suggestion listing and accept/reject decisions; delegates all provider work to the router |
 | `services.ai_vision` | Page and region image encoding, normalized-to-source rectangle mapping and filtering, one-crop equation transcription and one-crop table reading through routed tasks |
 | `services.ai_usage` | Metadata-only AI request ledger: rolling counts, token totals, verified cost, task/connection breakdowns and history |
+| `services.translator` | Floating translator prompt/catalog handling, bounded chunk splitting and cache/history using the `translation` task |
+| `services.reconstruction` | Text reconstruction prompts for accurate/grammar/context modes, request validation, bounded context fingerprinting, chunk orchestration and project-local cache/history using the `reconstruction` task |
+| `services.text_match` | Shared local text normalization (NFKC, case folding, whitespace collapse), conservative sequence-matcher similarity and resolved model-key helpers for translator and reconstruction reuse |
 | `services.ai_secrets` | Encrypted, write-only arbitrary secret IDs (`connkey:<uuid>`) in the local data folder, with a generated master key; never returns the plain value |
 | `services.ai_migrate` | One-time, explicit migration of legacy text/vision profiles and encrypted keys into the connection platform, keeping the old JSON as a backup |
 | `app.scheduled_backup` | Optional one-pass CLI entry point for external schedulers: creates due automatic copies, respects saved preferences and reports failures |
@@ -132,7 +135,7 @@ The application database (`app.db`) contains only global state:
 - `ai_connection_keys` — key metadata per connection: label, priority, limits, enabled/authentication/cooldown state; the secret itself lives only in the encrypted vault
 - `ai_models` — discovered or manually entered models per connection, with normalized modality, context, tool/streaming and pricing metadata; discovery is the source of truth, not a shipped catalog
 - `ai_model_preferences` — per-model favorite flag and last-use metadata
-- `ai_task_routes` — one row per task (`default`, `ocr_cleanup`, `region_proposals`, `equation_transcription`, `table_structure`) with connection/model, fallback, temperature, timeout and request limit
+- `ai_task_routes` — one row per task (`default`, `ocr_cleanup`, `region_proposals`, `equation_transcription`, `table_structure`, `assistant_chat`, `translation`, `reconstruction`) with connection/model, fallback, temperature, timeout and request limit
 - `ai_usage` — local AI request metadata: provider, model, task, connection/key, outcome, error code, reported tokens, verified cost/source, project/page/block ids and timestamp; never document text or replies
 - `imported_fonts` — one row per user-imported font face: family, style, weight, italic flag, normalised sfnt format, original and stored file name, byte size, SHA-256 for duplicate detection and timestamp; system fonts are never copied into the database
 - `schema_migrations` — created by Alembic
@@ -152,6 +155,8 @@ Each project owns a portable folder and its own `project.db`:
 - `ocr_blocks` — reviewable text blocks with bbox, confidence, kind, line/word counts, correction and verification flags, plus a `words` JSON array holding each word's text, confidence, box and line index
 - `elements` — extracted regions: page, kind, immutable crop asset, source asset id, source-pixel rectangle, caption, manual/acquisition source, verification, extracted text with confidence/engine/language provenance, correction flag and timestamps
 - `ai_suggestions` — unverified AI proposals: page, OCR block, task (`ocr_cleanup`), original and proposed text, provider, model, base URL, status (`pending`/`accepted`/`rejected`) and timestamps
+- `reconstruction_cache` - local reconstruction reuse: source and normalized text, mode, instructions, context hash, resolved model key, result, provider/model and created/last-used/hit metadata
+- `reconstruction_history` - completed reconstructions: source and reconstructed text, mode, instructions, context text, provider/model, cached flag and timestamp; searchable and cleared independently of the cache
 - `schema_migrations` — per-project migration versions
 
 Project folder layout:
@@ -1470,9 +1475,10 @@ src/
   model ID manually, marked `source = manual`. Favorites are stored separately so a
   refresh never loses them.
 - A **task route** in `ai_task_routes` maps `ocr_cleanup`, `region_proposals`,
-  `equation_transcription`, `table_structure`, `assistant_chat` and `translation` to a
-  connection/model pair, with an optional fallback connection/model, temperature,
-  timeout and rolling 24-hour request limit. The `default` row is the single global
+  `equation_transcription`, `table_structure`, `assistant_chat`, `translation`,
+  `reconstruction` and `default` to a connection/model pair, with an optional
+  fallback connection/model, temperature, timeout and rolling 24-hour request
+  limit. The `default` row is the single global
   default route: it is used by every task that has no connection/model of its own,
   including its fallback and scalar settings, so one saved route configures all
   tasks. A task's own row is its **custom override**; clearing it (`connection_id`
@@ -1550,6 +1556,27 @@ src/
   days, the table is bounded at 500 rows, and `bypass_cache` (Retry with real AI)
   skips lookup while still writing the fresh result. History is a separate table so
   it can be searched and cleared without affecting cache hits.
+- `POST .../reconstruction/reconstruct` streams repaired text through the
+  `reconstruction` task for the accurate, grammar/spelling or context-based
+  mode. The prompt preserves language, script, names, numbers, citations and
+  structure, never translates, and marks an unrecoverable reading in brackets
+  rather than inventing one. Custom instructions are bounded to 500 characters.
+  Optional surrounding context is bounded to 8,000 characters server-side
+  (3,000 in the editor bridge) and is sent only to resolve ambiguous passages;
+  only its normalized SHA-256 hash enters the cache identity. Requests carry the
+  same 1,000-default / 100-20,000 `character_limit` and `allow_chunking` rule as
+  translation: over-limit text is split into ordered parts or refused with
+  `422 reconstruction_limit_exceeded`, never truncated. Each part is cached and
+  reused independently, and parts are joined with blank lines.
+- Reconstruction cache identity is the normalized source plus mode, normalized
+  instructions, context hash and resolved model key. Exact, normalized and
+  conservative near-identical reuse match translation; `bypass_cache` skips the
+  lookup while still writing the fresh result. Entries expire after 30 days, the
+  cache is bounded at 500 rows, and searchable history is a separate table.
+  `GET/DELETE .../reconstruction/cache` and
+  `GET/DELETE .../reconstruction/history` expose the same local-only controls.
+  The panel never edits the document until the user chooses Insert or Replace
+  selection; each editor action is one Tiptap transaction so Undo still works.
 - `POST .../ocr/blocks/{block_id}/ai-suggestions` loads the block and run, refuses
   missing, unfinished or stale OCR results, and sends the **block text only** through
   the `ocr_cleanup` route with a fixed correction prompt. The network call happens

@@ -336,6 +336,49 @@ PROJECT_MIGRATIONS: list[tuple[int, str]] = [
             ON translation_history(created_at DESC);
         """,
     ),
+    (
+        14,
+        """
+        CREATE TABLE IF NOT EXISTS reconstruction_cache (
+            id TEXT PRIMARY KEY,
+            source_text TEXT NOT NULL,
+            normalized_source TEXT NOT NULL,
+            mode TEXT NOT NULL DEFAULT 'accurate',
+            instructions TEXT NOT NULL DEFAULT '',
+            context_hash TEXT NOT NULL DEFAULT '',
+            model_key TEXT NOT NULL DEFAULT '',
+            reconstructed_text TEXT NOT NULL,
+            provider TEXT,
+            model TEXT,
+            created_at TEXT NOT NULL,
+            last_used_at TEXT NOT NULL,
+            hits INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_reconstruction_cache_identity
+            ON reconstruction_cache(
+                normalized_source,
+                mode,
+                instructions,
+                context_hash,
+                model_key
+            );
+
+        CREATE TABLE IF NOT EXISTS reconstruction_history (
+            id TEXT PRIMARY KEY,
+            source_text TEXT NOT NULL,
+            reconstructed_text TEXT NOT NULL,
+            mode TEXT NOT NULL DEFAULT 'accurate',
+            instructions TEXT NOT NULL DEFAULT '',
+            context_text TEXT NOT NULL DEFAULT '',
+            provider TEXT,
+            model TEXT,
+            cached INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_reconstruction_history_created
+            ON reconstruction_history(created_at DESC);
+        """,
+    ),
 ]
 
 

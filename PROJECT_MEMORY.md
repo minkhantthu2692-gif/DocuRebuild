@@ -4,15 +4,14 @@ This is the durable context file for DocuRebuild. A new AI agent (or a new human
 developer) should be able to read this document and `AGENTS.md`, clone the
 repository, run the checks and continue work without any previous conversation.
 
-Last updated: 2026-12-03 (v1.1.6 built and smoke-tested from the current tree;
-it adds Word-like editor colours, the floating translator with its local cache
-and history, simpler global AI task routing and the single glass-blur slider on
-top of the AI Assistant panel, workspace Full View, the source-viewer Hand tool
-and the smaller desktop payload added in 1.1.5. v1.1.4 remains the latest
-published release until the v1.1.6 upload is verified; v1.1.4 carries OCR
-cancellation, stale-run recovery and the equation-extraction LaTeX
-normalisation, and v1.1.1 remains available with the desktop E2E smoke suite
-verified. Optional tasks evaluated: region proposals
+Last updated: 2026-12-03 (v1.1.7 built and smoke-tested from the current tree;
+it adds the floating text reconstruction panel with its local cache and history
+on top of 1.1.6's Word-like editor colours, floating translator with its local
+cache/history and 183-language picker, simpler global AI task routing and the
+single glass-blur slider, plus the AI Assistant panel, workspace Full View, the
+source-viewer Hand tool and the smaller desktop payload added in 1.1.5. The
+v1.1.7 installer is recorded below; no GitHub release asset has been published.
+Optional tasks evaluated: region proposals
 kept derived with a read-only cross-page review (§10 item 16), provider quota
 report-only (§10 item 17), platform posture (§10 item 18); installer footprint
 trimmed and verified (§10 item 19); PaddleOCR evaluated with a benchmark-backed
@@ -160,9 +159,11 @@ switch to the desktop app.
 - Application DB: `backend/app/db/` with models for projects, settings, AI
   connections, keys, models, task routes and the metadata-only usage ledger.
 - Project DB: pages, assets, OCR runs/blocks, elements, document, document
-  revisions, activity history, assistant sessions/messages and the response
-  cache. The assistant tables are created by project schema migration 12 in
-  `backend/app/db/project_schema.py`; older projects migrate when opened.
+  revisions, activity history, assistant sessions/messages, the assistant
+  response cache and the reconstruction cache/history. The assistant tables are
+  created by project schema migration 12 and the reconstruction tables by
+  migration 14 in `backend/app/db/project_schema.py`; older projects migrate when
+  opened.
 - Alembic migrations in `backend/alembic/versions/`: `0001_initial`,
   `0002_ai_usage`, `0003_ai_byok`. Runs automatically at startup; never edit an
   applied migration.
@@ -190,6 +191,7 @@ switch to the desktop app.
 | AI (BYOK) | Complete for the supported scope | Local Ollama + custom OpenAI-compatible + 12 cloud adapters, dynamic models, encrypted keys, rotation/failover, one global default route with per-task overrides, limits/budget, consent, metadata-only usage |
 | AI Assistant chat | Complete in the unreleased tree | Resizable editor panel, project-local sessions/history, BYOK streaming with Stop/Retry/Regenerate/Copy, language preference, six editable prompts, validated attachments, local-first semantic response cache with bounded AI matching and paid-call protection |
 | Floating translator | Complete in the unreleased tree | Draggable/resizable editor panel with remembered geometry and minimize, Auto Detect or all 183 ISO 639-1 languages in a searchable picker with recent-language grouping and locale-aware ordering, five styles, optional instructions, streaming/Stop, copy/paste/swap, insert-at-end into the editor, scrollable body with a pinned action row and in-flow expandable Advanced section, live Unicode-aware character count against a configurable per-request limit (1,000 default, 100–20,000), ordered chunking or refusal over the limit (never truncation), project-local exact/normalized/near-identical cache with a visible hit badge and real-AI retry, searchable history; uses the `translation` AI task and the global default route |
+| Floating text reconstruction | Complete in the unreleased tree | Draggable/resizable panel with remembered geometry and minimize, accurate/grammar/context modes, optional bounded surrounding-document context, custom instructions, streaming/Stop/Retry with real AI, side-by-side diff, unresolved readings kept in brackets, copy/accept/back-to-original/insert-at-end/replace-selection actions that never overwrite text until chosen, project-local exact/normalized/near-identical cache with a visible hit badge keyed by mode/instructions/context hash/model, searchable history, 1,000-character default limit with ordered chunking and no silent truncation; uses the `reconstruction` AI task and the global default route |
 | Desktop distribution | Complete for Windows | Electron + sidecar, token (including API subresource injection), CSP, bundled Tesseract, NSIS installer, data-preserving uninstall, typed-confirmation factory reset |
 | i18n | Complete | English + Burmese, live switching, key parity tests, Unicode-safe |
 | Appearance | Complete in the unreleased tree | Light/dark/system themes, accents, radius, density, text size and motion; one 0–10 glass-blur level drives `--blur-glass` for every floating surface, level 0 removes `backdrop-filter`, legacy off/subtle/strong values migrate to 0/6/9, preview in settings |
@@ -269,10 +271,11 @@ see section 11).
 - Keys are write-only: encrypted with Fernet in `secrets/ai_keys.enc`, returned
   only as metadata, never logged, exported or written to the database.
 - Task routes: `ocr_cleanup`, `region_proposals`, `equation_transcription`,
-  `table_structure`, `assistant_chat`, `translation` and `default`, each with an optional
-  fallback, temperature, timeout and 24-hour request limit. `default` is the
-  single global default route applied to every task without its own route; a
-  task's own row is a custom override and clearing it restores the default.
+  `table_structure`, `assistant_chat`, `translation`, `reconstruction` and
+  `default`, each with an optional fallback, temperature, timeout and 24-hour
+  request limit. `default` is the single global default route applied to every
+  task without its own route; a task's own row is a custom override and clearing
+  it restores the default.
   Settings route pickers list only favorite models from the selected
   connection; the full catalog stays in the connection's Models list.
 - Rotation strategies: `priority`, `failover`, `round_robin`, `least_recent`,
@@ -302,6 +305,18 @@ see section 11).
   expire after 30 days, cap at 200 per project, are stored as labelled assistant
   messages, and can be cleared manually. `Retry with real AI` and Regenerate
   bypass the cache.
+- **Text reconstruction** (`backend/app/services/reconstruction.py`,
+  `/api/projects/{id}/reconstruction/...`) streams through the `reconstruction`
+  task with the same routing, key, limit, paid-approval and ledger rules. The
+  prompt preserves language, script, names, numbers and structure and marks an
+  unrecoverable reading in brackets instead of inventing it. Optional context is
+  bounded to 8,000 characters server-side and 3,000 in the editor bridge, and
+  only its normalized SHA-256 hash is part of the cache identity. Cache identity
+  is the normalized source plus mode, normalized instructions, context hash and
+  the resolved `connection:model`; exact/normalized/near-identical matching and
+  `bypass_cache` behave like the translator. The editor is untouched until the
+  user chooses Insert or Replace selection, and both write one Tiptap
+  transaction so Undo still works.
 
 ## 9. Configuration
 
@@ -452,8 +467,8 @@ AI credentials are configured in the application, not in environment files.
 ## 11. Verification commands and current results
 
 ```powershell
-backend/.venv/Scripts/python -m pytest backend/tests -q   # 506 passed
-npm run test:web                                          # 431 tests / 66 files
+backend/.venv/Scripts/python -m pytest backend/tests -q   # 516 passed
+npm run test:web                                          # 451 tests / 76 files
 npm run typecheck                                         # clean
 npm run lint                                              # clean
 npm run build                                             # production build
@@ -542,23 +557,25 @@ secret scan.
 
 ## 13. Release state
 
-- Version 1.1.6 everywhere (root, web, desktop, design-tokens, shared-types,
+- Version 1.1.7 everywhere (root, web, desktop, design-tokens, shared-types,
   `backend/app/__init__.py` and `backend/pyproject.toml`). The build is committed
-  and pushed on `main`; release publication is pending final upload
-  verification. License AGPL-3.0-or-later.
+  on `main`; no GitHub release asset is published. License AGPL-3.0-or-later.
 - `main` contains the four `02_SHOULD_HAVE` commits, the quick-win audit, the
   optional evaluations, the read-only cross-page region review, the verified
   locale trimming, the equation-extraction LaTeX normalisation and OCR
   cancellation/stale-run recovery on top of v1.1.1. 1.1.5 adds the AI Assistant
   panel/response cache, workspace Full View, the source-viewer Hand tool and the
   smaller desktop payload. 1.1.6 adds Word-like text/highlight/paragraph colours,
-  the floating translator with local cache and history, simpler global AI task
-  routing and the single glass-blur slider. Current suite: 506 backend / 431 web
-  tests in 66 files; typecheck, lint and production build clean. The 1.1.6
-  packaged build passed all 12 smoke steps in 14 s and reported version 1.1.6.
-  Installer: `dist/desktop-installer/DocuRebuild-1.1.6-setup.exe`,
-  201,320,608 bytes (191.99 MiB), SHA-256
-  `76440253C2F40F99A6DED199558C655D3C057068D1905ABCA329E3F563DF890E`.
+  the floating translator with local cache, history and a searchable 183-language
+  ISO 639-1 picker, simpler global AI task routing and the single glass-blur
+  slider; its local installer is superseded and was not published. 1.1.7 adds
+  the floating text reconstruction panel with its local cache and history.
+  Current suite: 516 backend / 451 web tests in 76 files; typecheck, lint and
+  production build clean. The 1.1.7 packaged build passed all 12 smoke steps in
+  14 s and reported version 1.1.7. Installer:
+  `dist/desktop-installer/DocuRebuild-1.1.7-setup.exe`, 201,349,405 bytes
+  (192.02 MiB), SHA-256
+  `CCC9550FB48BF44B64C1C0444DA6254AB0031E1956253FA3E245F7883F36BE6E`.
 - The latest published installer is 1.1.4:
   <https://github.com/minkhantthu2692-gif/DocuRebuild/releases/download/v1.1.4/DocuRebuild-1.1.4-setup.exe>,
   205,449,910 bytes (195.93 MB), SHA-256
